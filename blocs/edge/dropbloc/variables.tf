@@ -121,7 +121,7 @@ variable "nextcloud_image_repository" {
 variable "nextcloud_image_tag" {
   type        = string
   description = "Tag for the Nextcloud container image (defaults to the Helm chart's appVersion + flavor)."
-  default     = "32.0.2-apache"
+  default     = "32.0.15-apache"
 }
 
 variable "nextcloud_cron_schedule" {
