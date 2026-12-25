@@ -14,11 +14,14 @@ with tempfile.TemporaryDirectory() as temp:
         (root / name).mkdir(parents=True)
     for name in ("etc/fstab", "var/lib/rancher/k3s/server/token",
                  "var/lib/rancher/k3s/storage/pvc_dropbloc_nextcloud-nextcloud/config/config.php",
+                 "mnt/dropbloc/nextcloud-data/data/.ncdata",
+                 "mnt/dropbloc/nextcloud-data/data/appdata_example/theming/global/logo",
+                 "mnt/dropbloc/nextcloud-data/data/appdata_example/preview/thumb.jpg",
                  "mnt/dropbloc/nextcloud-data/data/files/private.mp4"):
         file = root / name
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_text("fixture")
-    for name in ("var/lib/rancher/k3s/server/db/state.db", "var/lib/homebloc/config/home-assistant_v2.db",
+    for name in ("mnt/dropbloc/streambloc/test/config/test.db", "var/lib/rancher/k3s/server/db/state.db", "var/lib/homebloc/config/home-assistant_v2.db",
                  "mnt/dropbloc/nextcloud-data/data/nextcloud.db"):
         file = root / name
         file.parent.mkdir(parents=True, exist_ok=True)
@@ -36,6 +39,12 @@ with tempfile.TemporaryDirectory() as temp:
     with tarfile.open(restore / "settings.tar.gz") as archive:
         names = archive.getnames()
         assert any(n.endswith("config/config.php") for n in names)
-        assert not any("nextcloud-data" in n for n in names)
+        assert sorted(m.name for m in archive if m.isfile() and "nextcloud-data" in m.name) == [
+            "mnt/dropbloc/nextcloud-data/data/.ncdata",
+            "mnt/dropbloc/nextcloud-data/data/appdata_example/theming/global/logo",
+        ]
+        media = "mnt/dropbloc/streambloc/test/config/test.db"
+        assert names.count(media) == 1
+        assert archive.extractfile(media).read(16) == b"SQLite format 3\x00"
     subprocess.run(["python3", str(Path(__file__).resolve().parents[1] / "verify-recovery.py"),
                     str(restore)], check=True)
