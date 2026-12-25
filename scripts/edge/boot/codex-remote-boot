@@ -1,0 +1,14 @@
+#!/bin/bash
+set -euo pipefail
+export PATH="$HOME/.local/bin:$PATH"
+cli="$HOME/.codex/packages/app-server-daemon/current/bin/codex"
+if [[ ! -x $cli ]]; then cli="$HOME/.local/bin/codex"; fi
+running() {
+    "$cli" app-server daemon version | python3 -c 'import json,sys; sys.exit(json.load(sys.stdin).get("status") != "running")'
+}
+if running; then
+    echo "Existing Codex daemon left running"
+    exit 0
+fi
+"$cli" remote-control start --json >/dev/null
+running

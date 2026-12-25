@@ -1,0 +1,7 @@
+# Patch window
+
+These are intermediate patches within the installed releases. Schedule follow-up supported minor and major upgrades separately.
+
+1. Confirm console fallback, free space and a tested recovery copy. Preserve the K3s token, SQLite datastore, service flags, binary and workloads. Run bash "$EDGE/stage-k3s.sh" as a normal user. Verify the checksum again after copying to a protected staging area. Follow the [manual binary procedure](https://docs.k3s.io/upgrades/manual) retaining systemd settings. Wait for node readiness, DNS, PVCs and every rollout. If recovery is needed, use the previous binary and coordinated pre-upgrade datastore with the matching server token.
+2. In a separate window check app compatibility and [Nextcloud upgrade guidance](https://docs.nextcloud.com/server/stable/admin_manual/maintenance/upgrade.html). Suspend the cron job, wait for active jobs, enable maintenance and capture matching config, database and apps. Preserve the existing data volume. A settings-only snapshot cannot undo media changes. Test on a disposable clone first.
+3. Use bash "$EDGE/render.sh" cluster to review the two Nextcloud patches. Set both images in the owning deployment source. Upgrade the single Recreate workload with cron suspended. Check occ status and complete pending migrations before leaving maintenance. Test login and file access, resume cron and verify its next run. On failure isolate the workload and restore matching prior state before reopening access. Never run an older image on a migrated database.

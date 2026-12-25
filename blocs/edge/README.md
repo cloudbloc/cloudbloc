@@ -20,3 +20,5 @@ Behavior
 ## Host maintenance
 
 On Ubuntu nodes running Docker, K3s, SSH and Tailscale, run `sudo bash scripts/edge/check-host.sh CONTAINER_NAME ...` from the repository root before and after maintenance. Supply the same expected names both times. A nonzero exit means a check failed. Allow startup probes to settle and rerun. A pending reboot is informational. Check application logins, remote connectivity and persistent mounts separately.
+
+See [edge operations](../../scripts/edge/README.md) for provisioning, image checks, backups and recovery.
