@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.3.2](https://github.com/cloudbloc/cloudbloc/compare/edge-dropbloc-v0.3.1...edge-dropbloc-v0.3.2) (2026-12-25)
+
+
+### Bug Fixes
+
+* **dropbloc:** require a private Nextcloud bootstrap password ([c0604d3](https://github.com/cloudbloc/cloudbloc/commit/c0604d309c53a4ca092bf5cf75e17c35fcf309af))
+* **dropbloc:** require a sensitive bootstrap password in the example root ([8bb8e7f](https://github.com/cloudbloc/cloudbloc/commit/8bb8e7ff2671d77a1c6e2f6f45a26c543155914f))
+* **dropbloc:** update Nextcloud default to 32.0.15-apache ([#64](https://github.com/cloudbloc/cloudbloc/issues/64)) ([c7aabe5](https://github.com/cloudbloc/cloudbloc/commit/c7aabe5208205bd532950cc3114edad7421c546a))
+
 ## [0.3.1](https://github.com/cloudbloc/cloudbloc/compare/edge-dropbloc-v0.3.0...edge-dropbloc-v0.3.1) (2026-06-26)
 
 
