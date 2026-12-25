@@ -1,0 +1,17 @@
+[Unit]
+Description=Encrypted homelab configuration backup
+Wants=network-online.target
+After=network-online.target
+RequiresMountsFor=/mnt/dropbloc
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/homelab-backup.env
+Environment=TMPDIR=/var/lib/homelab-backup
+StateDirectory=homelab-backup
+StateDirectoryMode=0700
+UMask=0077
+ExecStart=/usr/bin/python3 /usr/local/lib/homelab/snapshot.py
+TimeoutStartSec=2h
+Nice=15
+NoNewPrivileges=true
+PrivateTmp=true

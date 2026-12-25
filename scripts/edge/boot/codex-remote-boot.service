@@ -1,0 +1,15 @@
+[Unit]
+Description=Start the existing Codex remote environment at user manager startup
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=%h/.local/libexec/codex-remote-boot
+Restart=on-failure
+RestartSec=60
+TimeoutStartSec=120
+UMask=0077
+
+[Install]
+WantedBy=default.target
