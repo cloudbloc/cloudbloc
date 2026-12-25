@@ -14,7 +14,7 @@ module "dropbloc" {
   nextcloud_canonical_protocol = "http"
 
   admin_username = "admin"
-  admin_password = "supersecurepassword"
+  admin_password = var.admin_password
 
   service_node_port = 30080
 

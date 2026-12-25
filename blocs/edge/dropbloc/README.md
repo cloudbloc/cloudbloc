@@ -24,6 +24,10 @@ Everything is fully automated through Terraform.
 
 ### Required (everyone)
 
+The example root requires a sensitive `admin_password` input without a default. Supply `TF_VAR_admin_password` through a secret manager or allow Terraform to prompt interactively. Use a unique bootstrap password for a new deployment. For an existing installation, review the plan before applying. Changing this input does not rotate an existing Nextcloud login.
+
+The examples below reference the variable declared in `examples/edge/dropbloc/variables.tf`. Protect state and saved plans because sensitive values can still be stored there.
+
 | Variable                           | Description                                        |
 | ---------------------------------- | -------------------------------------------------- |
 | `node_ip`                          | LAN IP of your local or node (ex: `192.168.1.50`)   |
@@ -87,7 +91,7 @@ module "dropbloc" {
   nextcloud_hostname = ""
 
   admin_username = "admin"
-  admin_password = "change_me"
+  admin_password = var.admin_password
 
   service_node_port      = 30080
   enable_cloudflared = false
@@ -128,7 +132,7 @@ module "dropbloc" {
   nextcloud_canonical_protocol = "https"
 
   admin_username = "admin"
-  admin_password = "change_me"
+  admin_password = var.admin_password
 
   service_node_port      = 30080
   php_memory_limit       = "2048M"
