@@ -3,7 +3,7 @@
     "blocs/gcp/obsbloc": "0.4.4",
     "blocs/gcp/searchbloc": "0.4.4",
     "blocs/gcp/sitebloc": "0.0.4",
-    "blocs/edge/dropbloc": "0.3.1",
+    "blocs/edge/dropbloc": "0.3.2",
     "modules/cloudarmor": "0.2.2",
     "modules/gke": "0.2.2",
     "blocs/edge/appbloc": "0.3.1",
