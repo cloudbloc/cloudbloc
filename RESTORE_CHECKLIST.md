@@ -1,8 +1,6 @@
 # Restore Checklist
 
-This checklist is based on the current `main` branch after `git pull --ff-only origin main` reported `Already up to date`.
-
-Scope: analysis only. No infrastructure changes have been made.
+Use the example values below only as placeholders. Review your own backend, network and credentials before recovery.
 
 ## 1. What Terraform Manages
 
@@ -10,13 +8,13 @@ Scope: analysis only. No infrastructure changes have been made.
 
 - `foundation/gcp/networks`
   - Creates the shared Cloud Armor policy through `modules/gcp/cloudarmor`.
-  - Uses GCS remote state bucket `cloudbloc-tfstate-prd` with prefix `foundation/networks`.
+  - Uses GCS remote state bucket `your-unique-state-bucket` with prefix `foundation/networks`.
 
 - `foundation/gcp/clusters`
   - Creates a GKE cluster named `cloudbloc-gke-${environment}` through `modules/gcp/gke`.
   - Current foundation stack sets `enable_autopilot = true`.
   - Enables VPC-native networking and Workload Identity.
-  - Uses GCS remote state bucket `cloudbloc-tfstate-prd` with prefix `foundation`.
+  - Uses GCS remote state bucket `your-unique-state-bucket` with prefix `foundation`.
 
 ### GCP Blocs
 
@@ -66,10 +64,10 @@ Scope: analysis only. No infrastructure changes have been made.
 
 ## 2. Likely Manual Setup Steps
 
-- Create or recover the GCS Terraform state bucket `cloudbloc-tfstate-prd` before running any remote-backend Terraform stack.
+- Create or recover the GCS Terraform state bucket `your-unique-state-bucket` before running any remote-backend Terraform stack.
 - Authenticate to GCP locally with Application Default Credentials.
 - Enable required GCP APIs. Docs mention at least `compute.googleapis.com`, `container.googleapis.com`, and `dns.googleapis.com`; SearchBloc also needs storage and IAM APIs.
-- Ensure the target GCP project exists and is accessible. Most examples default to `potent-thought-470914-t1`.
+- Ensure the target GCP project exists and is accessible. Set the project ID for your environment.
 - Decide whether Cloud DNS zones are created by Terraform or are pre-existing:
   - AppBloc example sets `create_dns_zone = true`.
   - ObsBloc expects an existing Cloud DNS managed zone named `cloudbloc-io` by default.
@@ -80,7 +78,7 @@ Scope: analysis only. No infrastructure changes have been made.
 - For SearchBloc, decide whether existing Meilisearch data must be restored from a GCS backup. Terraform creates the PVC and backup job but does not provide a restore job.
 - For Edge/Tiny deployments, provision the Tiny host manually:
   - Install the operating system.
-  - Assign or reserve the LAN IP used by Terraform examples, currently `10.0.0.187`.
+  - Assign or reserve the LAN IP used by Terraform examples, currently `192.0.2.10`.
   - Install and configure Kubernetes such as k3s, MicroK8s, or equivalent.
   - Put a working kubeconfig at `~/.kube/edge` on the machine running Terraform.
   - Install or mount local storage at `/mnt/dropbloc`.
@@ -92,8 +90,8 @@ Scope: analysis only. No infrastructure changes have been made.
   - Route DNS names to tunnels.
   - Place the generated `credentials.json` in the relevant example directory or pass another path.
 - Review hard-coded edge example values before restore:
-  - `examples/edge/appbloc/main.tf` contains tunnel ID `109c1cc5-0788-4761-bbe6-06cfd05c769f` and hostname `cloudbloc.io`.
-  - `examples/edge/dropbloc/main.tf` contains node IP `10.0.0.187`, host path `/mnt/dropbloc/nextcloud-data`, hostname `dropbloc.cloudbloc.io`, tunnel ID `26b4d1ec-384f-477e-a404-f3d7352b45db`, and a placeholder admin password.
+  - Check the hostname, tunnel and network settings in `examples/edge/appbloc/main.tf`.
+  - Check the hostname, tunnel and network settings in `examples/edge/dropbloc/main.tf`.
 
 ## 3. Missing Secrets, Files, And Env Vars
 
@@ -115,7 +113,7 @@ Scope: analysis only. No infrastructure changes have been made.
   - GCP ADC at `~/.config/gcloud/application_default_credentials.json`.
   - Edge kubeconfig at `~/.kube/edge`.
 - Terraform backend dependency:
-  - GCS bucket `cloudbloc-tfstate-prd` must exist and be readable/writable before `terraform init -backend-config=backend/prd.conf`.
+  - GCS bucket `your-unique-state-bucket` must exist and be readable/writable before `terraform init -backend-config=backend/prd.conf`.
 - Static content files currently used by examples:
   - `examples/gcp/appbloc/static/index.html`.
   - `examples/gcp/appbloc/static/index_future.html`.
@@ -148,7 +146,7 @@ Scope: analysis only. No infrastructure changes have been made.
 ### Fresh Tiny Host
 
 - Operating system installed and reachable on the LAN.
-- Stable LAN IP, currently expected by examples as `10.0.0.187`.
+- Stable LAN IP, shown here as `192.0.2.10`.
 - Kubernetes installed and running, for example k3s or MicroK8s.
 - Kubeconfig exported from the Tiny to the Terraform runner as `~/.kube/edge`.
 - Container runtime and CNI installed as part of Kubernetes.
@@ -189,11 +187,11 @@ kubectl --kubeconfig ~/.kube/edge get nodes
 ```bash
 cloudflared tunnel login
 cloudflared tunnel create appbloc-tunnel
-cloudflared tunnel route dns appbloc-tunnel cloudbloc.io
-cloudflared tunnel route dns appbloc-tunnel www.cloudbloc.io
+cloudflared tunnel route dns appbloc-tunnel example.com
+cloudflared tunnel route dns appbloc-tunnel www.example.com
 
 cloudflared tunnel create dropbloc-tunnel
-cloudflared tunnel route dns dropbloc-tunnel dropbloc.cloudbloc.io
+cloudflared tunnel route dns dropbloc-tunnel dropbloc.example.com
 ```
 
 Copy the generated credentials into the example directories or update Terraform variables to point elsewhere:
@@ -212,12 +210,12 @@ terraform plan
 terraform apply
 kubectl --kubeconfig ~/.kube/edge get pods -n appbloc
 kubectl --kubeconfig ~/.kube/edge logs -n appbloc deploy/cloudflared
-curl http://10.0.0.187:30081
+curl http://192.0.2.10:30081
 ```
 
 ### Deploy Edge DropBloc
 
-Before applying, replace the committed placeholder `admin_password`, confirm `node_ip`, confirm `data_host_path`, and confirm Cloudflare tunnel values.
+Before applying, supply `TF_VAR_admin_password` privately, confirm `node_ip`, confirm `data_host_path`, and confirm Cloudflare tunnel values.
 
 ```bash
 cd examples/edge/dropbloc
@@ -226,7 +224,7 @@ terraform plan
 terraform apply
 kubectl --kubeconfig ~/.kube/edge get pods -n dropbloc
 kubectl --kubeconfig ~/.kube/edge get cronjob -n dropbloc nextcloud-cron
-curl http://10.0.0.187:30080
+curl http://192.0.2.10:30080
 ```
 
 ### Optional GCP Rebuild Order
@@ -260,10 +258,9 @@ terraform apply -var-file=prd.tfvars
 
 ## 6. TODOs To Automate Manual Steps
 
-- Add a bootstrap script or Terraform bootstrap stack for the remote state bucket `cloudbloc-tfstate-prd`.
+- Add a bootstrap script or Terraform bootstrap stack for the remote state bucket `your-unique-state-bucket`.
 - Add documented `*.tfvars.example` files for every runnable stack with non-secret placeholders.
 - Move hard-coded edge values out of `examples/edge/appbloc/main.tf` and `examples/edge/dropbloc/main.tf` into variables.
-- Remove the committed placeholder `admin_password = "supersecurepassword"` from `examples/edge/dropbloc/main.tf`; require it via ignored tfvars or a secret manager.
 - Add validation/preflight scripts for:
   - Terraform version.
   - GCP auth and active project.

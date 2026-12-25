@@ -1,14 +1,6 @@
 # DropBloc Restore Requirements
 
-This document records exactly what is needed to reproduce the DropBloc deployment from this repository.
-
-Current checkout status:
-
-- Branch `main` was pulled and was already up to date.
-- No local Terraform state directory or state file was found under `examples/edge/dropbloc`.
-- `examples/edge/dropbloc/credentials.json` is missing in this checkout.
-- `/home/yprk/.kube/edge` is missing on this machine.
-- Because the kubeconfig and Terraform state access are not present locally, this document is repo-derived. It does not prove what is currently live on the Tiny.
+Use these examples to plan recovery. Substitute your own network, state bucket, tunnel, storage and DNS settings. Verify the deployed configuration before applying changes.
 
 ## Terraform Entry Point
 
@@ -31,7 +23,7 @@ terraform {
 Backend config:
 
 ```hcl
-bucket = "cloudbloc-tfstate-prd"
+bucket = "your-unique-state-bucket"
 ```
 
 Provider config:
@@ -48,32 +40,34 @@ provider "helm" {
 }
 ```
 
-## Exact Committed DropBloc Inputs
+## Example DropBloc Inputs
 
-These values are currently hard-coded in `examples/edge/dropbloc/main.tf`:
+Set `TF_VAR_admin_password` through a secret manager. Keep state and saved plans private. Restoring an existing Nextcloud installation requires the matching database and persistent files.
+
+Adapt these sample inputs for `examples/edge/dropbloc/main.tf`:
 
 ```hcl
 namespace      = "dropbloc"
-node_ip        = "10.0.0.187"
+node_ip        = "192.0.2.10"
 data_host_path = "/mnt/dropbloc/nextcloud-data"
 data_size      = "800Gi"
 
-nextcloud_hostname           = "dropbloc.cloudbloc.io"
-nextcloud_canonical_host     = "10.0.0.187:30080"
+nextcloud_hostname           = "dropbloc.example.com"
+nextcloud_canonical_host     = "192.0.2.10:30080"
 nextcloud_canonical_protocol = "http"
 
 admin_username = "admin"
-admin_password = "supersecurepassword"
+admin_password = var.admin_password
 
 service_node_port = 30080
 
 enable_cloudflared           = true
 cloudflared_credentials_file = abspath("${path.module}/credentials.json")
-cloudflared_tunnel_id        = "26b4d1ec-384f-477e-a404-f3d7352b45db"
+cloudflared_tunnel_id        = "00000000-0000-4000-8000-000000000002"
 
 nextcloud_files_scan_paths = [
-  "yprk/files/yt",
-  "donggu/files/yt",
+  "user-a/files/media",
+  "user-b/files/media",
 ]
 
 nextcloud_cron_schedule = "*/5 * * * *"
@@ -110,7 +104,7 @@ Note: the module currently defines both unversioned and `_v1` Cloudflare Secret/
 
 The Tiny must have:
 
-- LAN IP `10.0.0.187`, or the Terraform input must be changed.
+- LAN IP `192.0.2.10`, or the Terraform input must be changed.
 - Kubernetes installed and running.
 - A kubeconfig for the cluster copied to the Terraform runner at `~/.kube/edge`.
 - Local storage mounted so this path exists and persists:
@@ -139,11 +133,6 @@ The machine running Terraform needs:
 examples/edge/dropbloc/credentials.json
 ```
 
-Current local check:
-
-- `~/.kube/edge`: missing.
-- `examples/edge/dropbloc/credentials.json`: missing.
-
 `credentials.json` is intentionally ignored by git:
 
 ```gitignore
@@ -157,31 +146,31 @@ examples/edge/dropbloc/credentials.json
 Terraform expects remote state in:
 
 ```text
-gs://cloudbloc-tfstate-prd/edge-dropbloc
+gs://your-unique-state-bucket/edge-dropbloc
 ```
 
-To reproduce from existing state, the runner needs GCP auth with read/write access to the `cloudbloc-tfstate-prd` bucket.
+To reproduce from existing state, the runner needs GCP auth with read/write access to the `your-unique-state-bucket` bucket.
 
 To reproduce from scratch, the bucket must exist before `terraform init`.
 
 ### Cloudflare Tunnel
 
-The committed tunnel ID is:
+Replace this sample tunnel ID with your own.
 
 ```text
-26b4d1ec-384f-477e-a404-f3d7352b45db
+00000000-0000-4000-8000-000000000002
 ```
 
 The public hostname is:
 
 ```text
-dropbloc.cloudbloc.io
+dropbloc.example.com
 ```
 
 To reproduce exactly, Cloudflare must contain:
 
-- A tunnel with ID `26b4d1ec-384f-477e-a404-f3d7352b45db`.
-- DNS route for `dropbloc.cloudbloc.io` to that tunnel.
+- A tunnel with ID `00000000-0000-4000-8000-000000000002`.
+- DNS route for `dropbloc.example.com` to that tunnel.
 - The matching tunnel credentials JSON at `examples/edge/dropbloc/credentials.json`.
 
 If recreating instead of restoring the same tunnel, create a new tunnel and update `cloudflared_tunnel_id` plus `credentials.json`.
@@ -227,14 +216,14 @@ kubectl --kubeconfig ~/.kube/edge get pvc -n dropbloc nextcloud-data-pvc
 kubectl --kubeconfig ~/.kube/edge get storageclass nextcloud-local-storage
 kubectl --kubeconfig ~/.kube/edge get cronjob -n dropbloc nextcloud-cron
 kubectl --kubeconfig ~/.kube/edge logs -n dropbloc deploy/cloudflared
-curl http://10.0.0.187:30080
+curl http://192.0.2.10:30080
 ```
 
 Expected outputs:
 
 ```text
-nextcloud_lan_url    = http://10.0.0.187:30080
-nextcloud_public_url = dropbloc.cloudbloc.io
+nextcloud_lan_url    = http://192.0.2.10:30080
+nextcloud_public_url = dropbloc.example.com
 ```
 
 ## Live-State Audit Commands
@@ -271,25 +260,24 @@ These are required but not reproducible from committed Terraform alone:
 
 - Tiny OS install.
 - Kubernetes install on the Tiny.
-- Stable LAN IP assignment for `10.0.0.187`.
+- Stable LAN IP assignment for `192.0.2.10`.
 - The mounted disk/filesystem behind `/mnt/dropbloc`.
 - Existing Nextcloud user files in `/mnt/dropbloc/nextcloud-data`.
 - Kubeconfig at `~/.kube/edge`.
 - Cloudflare tunnel credentials JSON.
-- Cloudflare account state and DNS route for `dropbloc.cloudbloc.io`.
+- Cloudflare account state and DNS route for `dropbloc.example.com`.
 - GCS Terraform backend bucket and remote state access.
 
 ## Automation TODOs
 
 - Move all hard-coded values from `examples/edge/dropbloc/main.tf` into variables and a `dropbloc.tfvars.example`.
-- Remove the committed placeholder `admin_password = "supersecurepassword"` and require it through ignored tfvars or a secret manager.
 - Add a Tiny bootstrap script for Kubernetes install, static IP verification, storage mount, and directory permissions.
 - Add a preflight script that checks:
   - `~/.kube/edge` exists and can reach the cluster.
   - `credentials.json` exists.
-  - `10.0.0.187` is reachable.
+  - `192.0.2.10` is reachable.
   - `/mnt/dropbloc/nextcloud-data` exists on the Tiny and is owned by `33:33`.
-  - Terraform can access `gs://cloudbloc-tfstate-prd/edge-dropbloc`.
+  - Terraform can access `gs://your-unique-state-bucket/edge-dropbloc`.
 - Automate Cloudflare tunnel creation and DNS route creation, or document how to import an existing tunnel.
 - Pin `cloudflare/cloudflared:latest` to a fixed version.
 - Remove duplicate unversioned Cloudflare Secret/ConfigMap resources if they are not used.

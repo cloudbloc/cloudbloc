@@ -26,6 +26,14 @@
       "release-type": "terraform-module",
       "component": "edge-appbloc"
     },
+    "blocs/edge/streambloc": {
+      "release-type": "terraform-module",
+      "component": "edge-streambloc"
+    },
+    "blocs/edge/guardbloc": {
+      "release-type": "terraform-module",
+      "component": "edge-guardbloc"
+    },
     "modules/cloudarmor": {
       "release-type": "terraform-module",
       "component": "cloudarmor"
@@ -33,6 +41,10 @@
     "modules/gke": {
       "release-type": "terraform-module",
       "component": "gke"
+    },
+    "blocs/edge/homebloc": {
+      "release-type": "terraform-module",
+      "component": "edge-homebloc"
     }
   }
 }

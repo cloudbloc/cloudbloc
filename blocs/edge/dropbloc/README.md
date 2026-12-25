@@ -24,9 +24,13 @@ Everything is fully automated through Terraform.
 
 ### Required (everyone)
 
+The example root requires a sensitive `admin_password` input without a default. Supply `TF_VAR_admin_password` through a secret manager or allow Terraform to prompt interactively. Use a unique bootstrap password for a new deployment. For an existing installation, review the plan before applying. Changing this input does not rotate an existing Nextcloud login.
+
+The examples below reference the variable declared in `examples/edge/dropbloc/variables.tf`. Protect state and saved plans because sensitive values can still be stored there.
+
 | Variable                           | Description                                        |
 | ---------------------------------- | -------------------------------------------------- |
-| `node_ip`                          | LAN IP of your local or node (ex: `10.0.0.187`)   |
+| `node_ip`                          | LAN IP of your local or node (ex: `192.0.2.10`)   |
 | `data_host_path`                   | Directory on your SSD/NVMe to store Nextcloud data |
 | `admin_username`, `admin_password` | Nextcloud admin login                              |
 
@@ -34,7 +38,7 @@ Everything is fully automated through Terraform.
 
 | Variable                       | Description                             |
 | ------------------------------ | --------------------------------------- |
-| `nextcloud_hostname`           | Ex: `dropbloc.cloudbloc.io`                |
+| `nextcloud_hostname`           | Ex: `dropbloc.example.com`                |
 | `cloudflared_credentials_file` | Path to **your** Tunnel credential JSON |
 | `cloudflared_tunnel_id`        | Your Cloudflare Tunnel UUID             |
 
@@ -78,7 +82,7 @@ To reproduce a Dropbloc deployment on a fresh local node or Tiny, do these manua
    Reserve or statically configure the IP you will pass as `node_ip`, for example:
 
    ```hcl
-   node_ip = "10.0.0.187"
+   node_ip = "192.0.2.10"
    ```
 
 3. Mount persistent storage.
@@ -107,8 +111,8 @@ To reproduce a Dropbloc deployment on a fresh local node or Tiny, do these manua
    Create the tunnel in your Cloudflare account, route your hostname to it, and keep the generated `credentials.json` outside git.
 
    ```hcl
-   nextcloud_hostname           = "dropbloc.cloudbloc.io"
-   cloudflared_tunnel_id        = "26b4d1ec-384f-477e-a404-f3d7352b45db"
+   nextcloud_hostname           = "dropbloc.example.com"
+   cloudflared_tunnel_id        = "00000000-0000-4000-8000-000000000002"
    cloudflared_credentials_file = abspath("${path.module}/credentials.json")
    ```
 
@@ -131,7 +135,7 @@ To reproduce a Dropbloc deployment on a fresh local node or Tiny, do these manua
    ```bash
    kubectl -n dropbloc get all
    kubectl -n dropbloc get cronjob nextcloud-cron
-   curl http://10.0.0.187:30080
+   curl http://192.0.2.10:30080
    ```
 
 ---
@@ -146,19 +150,19 @@ module "dropbloc" {
   source = "github.com/cloudbloc/cloudbloc//blocs/edge/dropbloc"
 
   namespace      = "dropbloc"
-  node_ip        = "10.0.0.187"
+  node_ip        = "192.0.2.10"
   data_host_path = "/mnt/dropbloc/nextcloud-data"
   data_size      = "800Gi"
 
   # Canonical host tells Nextcloud what URLs to generate internally
-  nextcloud_canonical_host     = "10.0.0.187:30080"
+  nextcloud_canonical_host     = "192.0.2.10:30080"
   nextcloud_canonical_protocol = "http"
 
   # You can leave hostname blank if not using Cloudflare
   nextcloud_hostname = ""
 
   admin_username = "admin"
-  admin_password = "change_me"
+  admin_password = var.admin_password
 
   service_node_port      = 30080
   enable_cloudflared = false
@@ -168,7 +172,7 @@ module "dropbloc" {
 After apply:
 
 👉 **Open Nextcloud:**
-`http://10.0.0.187:30080`
+`http://192.0.2.10:30080`
 
 ---
 
@@ -189,17 +193,17 @@ module "dropbloc" {
   source = "github.com/cloudbloc/cloudbloc//blocs/edge/dropbloc"
 
   namespace      = "dropbloc"
-  node_ip        = "10.0.0.187"
+  node_ip        = "192.0.2.10"
   data_host_path = "/mnt/dropbloc/nextcloud-data"
   data_size      = "800Gi"
 
   # Public hostname used by Cloudflare + canonical URLs
-  nextcloud_hostname           = "dropbloc.cloudbloc.io"
-  nextcloud_canonical_host     = "dropbloc.cloudbloc.io"
+  nextcloud_hostname           = "dropbloc.example.com"
+  nextcloud_canonical_host     = "dropbloc.example.com"
   nextcloud_canonical_protocol = "https"
 
   admin_username = "admin"
-  admin_password = "change_me"
+  admin_password = var.admin_password
 
   service_node_port      = 30080
   php_memory_limit       = "2048M"
@@ -210,17 +214,17 @@ module "dropbloc" {
 
   # USER-SPECIFIC:
   cloudflared_credentials_file = abspath("${path.module}/credentials.json")
-  cloudflared_tunnel_id        = "26b4d1ec-384f-477e-a404-f3d7352b45db"
+  cloudflared_tunnel_id        = "00000000-0000-4000-8000-000000000002"
 }
 ```
 
 After apply:
 
 👉 **LAN Access:**
-`http://10.0.0.187:30080`
+`http://192.0.2.10:30080`
 
 👉 **Public HTTPS Access:**
-`https://dropbloc.cloudbloc.io`
+`https://dropbloc.example.com`
 
 ---
 
@@ -245,8 +249,8 @@ kubectl -n dropbloc logs job/<latest-nextcloud-cron-job>
 After `apply`, Terraform prints:
 
 ```txt
-nextcloud_lan_url    = http://10.0.0.187:30080
-nextcloud_public_url = dropbloc.cloudbloc.io
+nextcloud_lan_url    = http://192.0.2.10:30080
+nextcloud_public_url = dropbloc.example.com
 ```
 
 ---
@@ -261,7 +265,7 @@ nextcloud_public_url = dropbloc.cloudbloc.io
 
 ### Security
 
-* LAN IP (e.g., `10.0.0.187`) is **not public**
+* Use a private LAN address in place of the documentation address `192.0.2.10`
 * Even if someone joins your WiFi, they can easily discover LAN hosts:
 
   * `arp -a`

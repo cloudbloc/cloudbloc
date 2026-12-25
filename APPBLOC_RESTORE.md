@@ -1,14 +1,6 @@
 # AppBloc Restore Requirements
 
-This document records exactly what is needed to reproduce the Edge AppBloc deployment from this repository.
-
-Current checkout status:
-
-- Branch `main` was pulled and was already up to date.
-- No local Terraform state directory or state file was found under `examples/edge/appbloc`.
-- `examples/edge/appbloc/credentials.json` is missing in this checkout.
-- `/home/yprk/.kube/edge` is missing on this machine.
-- Because the kubeconfig and Terraform state access are not present locally, this document is repo-derived. It does not prove what is currently live on the Tiny.
+Use these examples to plan recovery. Substitute your own network, state bucket, tunnel, storage and DNS settings. Verify the deployed configuration before applying changes.
 
 ## Terraform Entry Point
 
@@ -31,7 +23,7 @@ terraform {
 Backend config:
 
 ```hcl
-bucket = "cloudbloc-tfstate-prd"
+bucket = "your-unique-state-bucket"
 ```
 
 Provider config:
@@ -48,9 +40,9 @@ provider "helm" {
 }
 ```
 
-## Exact Committed AppBloc Inputs
+## Example AppBloc Inputs
 
-These values come from `examples/edge/appbloc/main.tf` and `examples/edge/appbloc/variables.tf`.
+Adapt these sample values for `examples/edge/appbloc/main.tf` and `examples/edge/appbloc/variables.tf`.
 
 Defaults:
 
@@ -62,7 +54,7 @@ app_port      = 80
 app_replicas  = 1
 html_path     = "index.html"
 node_port     = 30081
-domains       = ["cloudbloc.io", "www.cloudbloc.io"]
+domains       = ["example.com", "www.example.com"]
 ```
 
 Computed locals:
@@ -76,7 +68,7 @@ Effective module inputs:
 
 ```hcl
 namespace      = "appbloc"
-app_name       = "cloudbloc-webapp-prd"
+app_name       = "example-webapp-prd"
 image          = "nginx:stable"
 container_port = 80
 replicas       = 1
@@ -91,8 +83,8 @@ html_path          = "${path.root}/static/index.html"
 node_port = 30081
 
 enable_cloudflared           = true
-cloudflared_tunnel_id        = "109c1cc5-0788-4761-bbe6-06cfd05c769f"
-cloudflared_hostname         = "cloudbloc.io"
+cloudflared_tunnel_id        = "00000000-0000-4000-8000-000000000001"
+cloudflared_hostname         = "example.com"
 cloudflared_credentials_json = file("${path.module}/credentials.json")
 ```
 
@@ -114,10 +106,10 @@ The Edge AppBloc module creates:
 
 - Kubernetes namespace: `appbloc`.
 - Optional ConfigMap `web-html` containing `index.html`.
-- Kubernetes Deployment: `cloudbloc-webapp-prd`.
-- Kubernetes NodePort Service: `cloudbloc-webapp-prd-svc`.
+- Kubernetes Deployment: `example-webapp-prd`.
+- Kubernetes NodePort Service: `example-webapp-prd-svc`.
 - NodePort: `30081`.
-- Optional worker CronJob if `enable_worker = true`; the current example does not enable it.
+- Optional worker CronJob if `enable_worker = true`; the example does not enable it.
 - Optional Cloudflare tunnel resources because `enable_cloudflared = true`:
   - Secret `cloudflared-credentials`.
   - ConfigMap `cloudflared-config`.
@@ -125,8 +117,8 @@ The Edge AppBloc module creates:
 
 The `cloudflared` config routes:
 
-- `cloudbloc.io` to the AppBloc service.
-- `www.cloudbloc.io` to the AppBloc service.
+- `example.com` to the AppBloc service.
+- `www.example.com` to the AppBloc service.
 - all other requests to `http_status:404`.
 
 ## Required Host State On The Tiny
@@ -141,7 +133,7 @@ The Tiny must have:
   - `nginx:stable`.
   - `cloudflare/cloudflared:latest`.
 
-Unlike DropBloc, AppBloc does not require a persistent hostPath data directory for the current example.
+Unlike DropBloc, AppBloc does not require a persistent hostPath data directory for the example.
 
 ## Required Local Files
 
@@ -152,12 +144,6 @@ The machine running Terraform needs:
 examples/edge/appbloc/credentials.json
 examples/edge/appbloc/static/index.html
 ```
-
-Current local check:
-
-- `~/.kube/edge`: missing.
-- `examples/edge/appbloc/credentials.json`: missing.
-- `examples/edge/appbloc/static/index.html`: present and committed.
 
 `credentials.json` is intentionally ignored by git:
 
@@ -172,32 +158,32 @@ examples/edge/appbloc/credentials.json
 Terraform expects remote state in:
 
 ```text
-gs://cloudbloc-tfstate-prd/edge-appbloc
+gs://your-unique-state-bucket/edge-appbloc
 ```
 
-To reproduce from existing state, the runner needs GCP auth with read/write access to the `cloudbloc-tfstate-prd` bucket.
+To reproduce from existing state, the runner needs GCP auth with read/write access to the `your-unique-state-bucket` bucket.
 
 To reproduce from scratch, the bucket must exist before `terraform init`.
 
 ### Cloudflare Tunnel
 
-The committed tunnel ID is:
+Replace this sample tunnel ID with your own.
 
 ```text
-109c1cc5-0788-4761-bbe6-06cfd05c769f
+00000000-0000-4000-8000-000000000001
 ```
 
 The public hostnames are:
 
 ```text
-cloudbloc.io
-www.cloudbloc.io
+example.com
+www.example.com
 ```
 
 To reproduce exactly, Cloudflare must contain:
 
-- A tunnel with ID `109c1cc5-0788-4761-bbe6-06cfd05c769f`.
-- DNS routes for `cloudbloc.io` and `www.cloudbloc.io` to that tunnel.
+- A tunnel with ID `00000000-0000-4000-8000-000000000001`.
+- DNS routes for `example.com` and `www.example.com` to that tunnel.
 - The matching tunnel credentials JSON at `examples/edge/appbloc/credentials.json`.
 
 If recreating instead of restoring the same tunnel, create a new tunnel and update `cloudflared_tunnel_id` plus `credentials.json`.
@@ -239,14 +225,14 @@ kubectl --kubeconfig ~/.kube/edge get configmap -n appbloc web-html
 kubectl --kubeconfig ~/.kube/edge get secret -n appbloc cloudflared-credentials
 kubectl --kubeconfig ~/.kube/edge logs -n appbloc deploy/cloudflared
 curl http://<tiny-lan-ip>:30081
-curl https://cloudbloc.io
-curl https://www.cloudbloc.io
+curl https://example.com
+curl https://www.example.com
 ```
 
 Expected Terraform outputs:
 
 ```text
-service_name       = cloudbloc-webapp-prd-svc
+service_name       = example-webapp-prd-svc
 service_namespace  = appbloc
 service_node_port  = 30081
 ```
@@ -264,10 +250,10 @@ terraform plan
 
 ```bash
 kubectl --kubeconfig ~/.kube/edge get all -n appbloc
-kubectl --kubeconfig ~/.kube/edge get service -n appbloc cloudbloc-webapp-prd-svc -o wide
+kubectl --kubeconfig ~/.kube/edge get service -n appbloc example-webapp-prd-svc -o wide
 kubectl --kubeconfig ~/.kube/edge get configmap -n appbloc web-html -o yaml
 kubectl --kubeconfig ~/.kube/edge get secret -n appbloc cloudflared-credentials
-kubectl --kubeconfig ~/.kube/edge get deployment -n appbloc cloudbloc-webapp-prd -o yaml
+kubectl --kubeconfig ~/.kube/edge get deployment -n appbloc example-webapp-prd -o yaml
 kubectl --kubeconfig ~/.kube/edge get deployment -n appbloc cloudflared -o yaml
 kubectl --kubeconfig ~/.kube/edge logs -n appbloc deploy/cloudflared
 ```
@@ -288,7 +274,7 @@ These are required but not reproducible from committed Terraform alone:
 - The actual Tiny LAN IP used for `curl http://<tiny-lan-ip>:30081`.
 - Kubeconfig at `~/.kube/edge`.
 - Cloudflare tunnel credentials JSON.
-- Cloudflare account state and DNS routes for `cloudbloc.io` and `www.cloudbloc.io`.
+- Cloudflare account state and DNS routes for `example.com` and `www.example.com`.
 - GCS Terraform backend bucket and remote state access.
 
 ## Automation TODOs
@@ -300,7 +286,7 @@ These are required but not reproducible from committed Terraform alone:
   - `credentials.json` exists.
   - `static/index.html` exists.
   - NodePort `30081` is available.
-  - Terraform can access `gs://cloudbloc-tfstate-prd/edge-appbloc`.
+  - Terraform can access `gs://your-unique-state-bucket/edge-appbloc`.
 - Automate Cloudflare tunnel creation and DNS route creation, or document how to import an existing tunnel.
 - Pin `cloudflare/cloudflared:latest` to a fixed version.
 - Add post-apply smoke tests for LAN NodePort and both public HTTPS hostnames.

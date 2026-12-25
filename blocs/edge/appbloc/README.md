@@ -56,6 +56,7 @@ No cloud provider dependencies. Runs anywhere.
 
 | Variable             | Type        | Description                             |
 | -------------------- | ----------- | --------------------------------------- |
+| `create_namespace`   | bool        | Create the namespace, defaults to true  |
 | `enable_static_html` | bool        | Serve a static index.html via ConfigMap |
 | `html_path`          | string      | Absolute path to HTML file              |
 | `env`                | map(string) | Environment variables                   |
@@ -86,7 +87,7 @@ To reproduce an Appbloc Edge deployment on a fresh local node or Tiny, do these 
    Reserve or statically configure the node IP you will use for LAN NodePort access. The module does not need the IP as an input, but users need it to test the NodePort URL:
 
    ```bash
-   curl http://10.0.0.187:30081
+   curl http://192.0.2.10:30081
    ```
 
 3. Choose an available NodePort.
@@ -118,8 +119,8 @@ To reproduce an Appbloc Edge deployment on a fresh local node or Tiny, do these 
    Create the tunnel in your Cloudflare account, route your hostname and `www` hostname to it, and keep the generated credentials outside git.
 
    ```hcl
-   cloudflared_hostname         = "cloudbloc.io"
-   cloudflared_tunnel_id        = "109c1cc5-0788-4761-bbe6-06cfd05c769f"
+   cloudflared_hostname         = "example.com"
+   cloudflared_tunnel_id        = "00000000-0000-4000-8000-000000000001"
    cloudflared_credentials_json = file("${path.module}/credentials.json")
    ```
 
@@ -142,8 +143,8 @@ To reproduce an Appbloc Edge deployment on a fresh local node or Tiny, do these 
    ```bash
    kubectl -n appbloc get all
    kubectl -n appbloc logs deploy/cloudflared
-   curl http://10.0.0.187:30081
-   curl https://cloudbloc.io
+   curl http://192.0.2.10:30081
+   curl https://example.com
    ```
 
 ---
@@ -157,7 +158,7 @@ static/index.html
 credentials.json
 ```
 
-And you want to serve `cloudbloc.io` from your homelab:
+And you want to serve `example.com` from your homelab:
 
 ```hcl
 locals {
@@ -166,7 +167,7 @@ locals {
 }
 
 module "appbloc" {
-  source = "github.com/cloudbloc/cloudbloc//blocs/edge/appbloc"
+  source = "github.com/cloudbloc/cloudbloc//blocs/edge/appbloc?ref=edge-appbloc-v0.3.0"
 
   namespace      = var.app_namespace
   app_name       = "cloudbloc-webapp-${var.environment}"
@@ -187,9 +188,26 @@ module "appbloc" {
 
   # Enable Cloudflare Tunnel for HTTPS public access
   enable_cloudflared           = true
-  cloudflared_tunnel_id        = "109c1cc5-0788-4761-bbe6-06cfd05c769f"
-  cloudflared_hostname         = "cloudbloc.io"
+  cloudflared_tunnel_id        = "00000000-0000-4000-8000-000000000001"
+  cloudflared_hostname         = "example.com"
   cloudflared_credentials_json = file("${path.module}/credentials.json")
+}
+```
+
+### Shared namespace
+
+Set `create_namespace = false` when another Terraform state already manages the namespace:
+
+```hcl
+module "appbloc" {
+  source = "github.com/cloudbloc/cloudbloc//blocs/edge/appbloc?ref=edge-appbloc-v0.3.0"
+
+  namespace        = "automation"
+  create_namespace = false
+  app_name         = "worker-app"
+  image            = "nginx:stable"
+  container_port   = 80
+  node_port        = 30096
 }
 ```
 
@@ -236,8 +254,8 @@ cp ~/.cloudflared/<id>.json edge-appbloc/credentials.json
 5. Add DNS routes:
 
 ```bash
-cloudflared tunnel route dns appbloc-tunnel cloudbloc.io
-cloudflared tunnel route dns appbloc-tunnel www.cloudbloc.io
+cloudflared tunnel route dns appbloc-tunnel example.com
+cloudflared tunnel route dns appbloc-tunnel www.example.com
 ```
 
 ---
@@ -317,13 +335,13 @@ kubectl logs -n appbloc deploy/cloudflared -f
 ### Test LAN:
 
 ```bash
-curl http://10.0.0.187:30081
+curl http://192.0.2.10:30081
 ```
 
 ### Test public:
 
 ```
-https://cloudbloc.io
+https://example.com
 ```
 
 ---
@@ -335,8 +353,8 @@ https://cloudbloc.io
 Ensure ConfigMap includes:
 
 ```
-- hostname: cloudbloc.io
-- hostname: www.cloudbloc.io
+- hostname: example.com
+- hostname: www.example.com
 ```
 
 ### Error: “record already exists”
