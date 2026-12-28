@@ -1,4 +1,6 @@
 *
 !files.py
 !gateway.py
-!planner_adapter.py
+!plugin.py
+!registry.py
+!sidecar.py

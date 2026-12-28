@@ -2,22 +2,20 @@
 import hashlib, hmac, json, logging, os, threading, time
 from collections import deque
 from flask import Flask, request, abort, jsonify
-from files import Files
-from planner_adapter import Planner
+from registry import Registry
 
 app=Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"]=12*1024*1024
-adapter=Files()
-providers={name:adapter for name in adapter.tools}
-if os.getenv("PLANNER_HOST"):
-    planner=Planner()
-    providers.update({name:planner for name in planner.tools})
+registry = Registry()
 
-def schema(field):
-    if field=="item":return {"type":"object"}
-    if field=="v":return {"type":"integer","minimum":1}
-    if field=="request_id":return {"type":"string","pattern":"^[0-9a-f]{32}$"}
-    return {"type":"string"}
+@app.get("/ready")
+def ready():
+    try:
+        registry.catalog(refresh=True)
+    except Exception:
+        abort(503)
+    return "", 204
+
 key=os.environ["CLIENT_SHA256"]
 if len(key)!=64:
     raise RuntimeError("Missing verifier")
@@ -56,21 +54,23 @@ def rpc():
     def reply(result):
         return jsonify(jsonrpc="2.0",id=rid,result=result)
     if method=="initialize":
-        return reply(dict(protocolVersion="2025-06-18",capabilities={"tools":{}},serverInfo={"name":"agentbloc","version":"0.2.0"}))
+        return reply(dict(protocolVersion="2025-06-18",capabilities={"tools":{}},serverInfo={"name":"agentbloc","version":"0.3.0"}))
     if method=="ping":
         return reply({})
-    if method=="tools/list":
-        return reply({"tools":[dict(name=k,description=desc,inputSchema={"type":"object",
-            "properties":{field:schema(field) for field in fields},
-            "required":fields,"additionalProperties":False}) for k,provider in providers.items() for desc,fields in [provider.tools[k]]]})
-    if method!="tools/call":
+    if method not in ("tools/list", "tools/call"):
         return jsonify(jsonrpc="2.0",id=rid,error={"code":-32601,"message":"Unknown method"})
+    try:
+        providers = registry.catalog()
+    except Exception:
+        abort(503)
+    if method=="tools/list":
+        return reply({"tools":[tool for _,tool in providers.values()]})
     name=params.get("name")
     if type(name)!=str or name not in providers:
         return jsonify(jsonrpc="2.0",id=rid,error={"code":-32602,"message":"Unknown tool"})
     error=False
     try:
-        result=providers[name].run(name,params.get("arguments",{}))
+        result=registry.run(name,params.get("arguments",{}))
     except ValueError as exc:
         error=True
         result={"error":str(exc) if type(exc) is ValueError else "Invalid input"}
