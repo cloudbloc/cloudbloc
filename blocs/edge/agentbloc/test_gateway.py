@@ -3,7 +3,7 @@ from unittest.mock import patch
 secret=secrets.token_hex(32)
 os.environ.update(DAV_SECRET='unused',DAV_HOST='example.invalid',DAV_SERVER='example.invalid',
                   DAV_USER='demo',CLIENT_SHA256=hashlib.sha256(secret.encode()).hexdigest(),
-                  ALLOW_WRITE='false')
+                  ADAPTERS='["files"]',ALLOW_WRITE='false')
 import gateway
 from files import Files,clean
 
@@ -19,6 +19,9 @@ class Tests(unittest.TestCase):
         self.assertEqual(c.post('/mcp',json=msg).status_code,401)
         h={'Authorization':'Bearer '+secret}
         self.assertEqual(c.post('/mcp',json=msg,headers={**h,'Origin':'https://example.invalid'}).status_code,403)
+        from sidecar import create_app
+        with patch('registry.exchange',return_value=create_app().test_client().get('/tools').json):
+            self.assertEqual(c.get('/ready').status_code,204)
         self.assertEqual(len(c.post('/mcp',json=msg,headers=h).json['result']['tools']),3)
         self.assertEqual(c.get('/mcp').status_code,405)
 
