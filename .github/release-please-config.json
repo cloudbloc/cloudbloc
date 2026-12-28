@@ -45,6 +45,10 @@
     "blocs/edge/homebloc": {
       "release-type": "terraform-module",
       "component": "edge-homebloc"
+    },
+    "blocs/edge/agentbloc": {
+      "release-type": "terraform-module",
+      "component": "edge-agentbloc"
     }
   }
 }

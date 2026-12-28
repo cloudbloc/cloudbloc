@@ -9,5 +9,6 @@
     "blocs/edge/appbloc": "0.3.1",
     "blocs/edge/streambloc": "0.1.1",
     "blocs/edge/guardbloc": "0.2.1",
-    "blocs/edge/homebloc": "0.1.1"
+    "blocs/edge/homebloc": "0.1.1",
+    "blocs/edge/agentbloc": "0.0.0"
 }
