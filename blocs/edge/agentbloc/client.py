@@ -1,5 +1,5 @@
 """CLI for a trusted, dedicated cloud environment. JSON arguments on stdin."""
-import json, sys, os, urllib.request, urllib.error
+import secrets, json, sys, os, urllib.request, urllib.error
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self,*args):
@@ -26,6 +26,9 @@ def main():
         print(json.dumps(rpc("tools/list",{},2)["tools"]))
         return
     args=json.load(sys.stdin)
+    if name in ("trip_add","trip_edit","trip_undo"):
+        args.setdefault("request_id",secrets.token_hex(16))
+        print("Request ID:",args["request_id"],file=sys.stderr,flush=True)
     response=rpc("tools/call",{"name":name,"arguments":args},2)
     print(response["content"][0]["text"])
     if response.get("isError"):sys.exit(1)

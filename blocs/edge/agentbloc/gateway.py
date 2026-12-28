@@ -3,10 +3,21 @@ import hashlib, hmac, json, logging, os, threading, time
 from collections import deque
 from flask import Flask, request, abort, jsonify
 from files import Files
+from planner_adapter import Planner
 
 app=Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"]=12*1024*1024
 adapter=Files()
+providers={name:adapter for name in adapter.tools}
+if os.getenv("PLANNER_HOST"):
+    planner=Planner()
+    providers.update({name:planner for name in planner.tools})
+
+def schema(field):
+    if field=="item":return {"type":"object"}
+    if field=="v":return {"type":"integer","minimum":1}
+    if field=="request_id":return {"type":"string","pattern":"^[0-9a-f]{32}$"}
+    return {"type":"string"}
 key=os.environ["CLIENT_SHA256"]
 if len(key)!=64:
     raise RuntimeError("Missing verifier")
@@ -45,26 +56,26 @@ def rpc():
     def reply(result):
         return jsonify(jsonrpc="2.0",id=rid,result=result)
     if method=="initialize":
-        return reply(dict(protocolVersion="2025-06-18",capabilities={"tools":{}},serverInfo={"name":"agentbloc","version":"0.1.0"}))
+        return reply(dict(protocolVersion="2025-06-18",capabilities={"tools":{}},serverInfo={"name":"agentbloc","version":"0.2.0"}))
     if method=="ping":
         return reply({})
     if method=="tools/list":
         return reply({"tools":[dict(name=k,description=desc,inputSchema={"type":"object",
-            "properties":{field:{"type":"string"} for field in fields},
-            "required":fields,"additionalProperties":False}) for k,(desc,fields) in adapter.tools.items()]})
+            "properties":{field:schema(field) for field in fields},
+            "required":fields,"additionalProperties":False}) for k,provider in providers.items() for desc,fields in [provider.tools[k]]]})
     if method!="tools/call":
         return jsonify(jsonrpc="2.0",id=rid,error={"code":-32601,"message":"Unknown method"})
     name=params.get("name")
-    if type(name)!=str or name not in adapter.tools:
+    if type(name)!=str or name not in providers:
         return jsonify(jsonrpc="2.0",id=rid,error={"code":-32602,"message":"Unknown tool"})
     error=False
     try:
-        result=adapter.run(name,params.get("arguments",{}))
+        result=providers[name].run(name,params.get("arguments",{}))
     except ValueError as exc:
         error=True
         result={"error":str(exc) if type(exc) is ValueError else "Invalid input"}
     except Exception:
         error=True
-        result={"error":"Nextcloud request failed. Verify the result before retrying."}
+        result={"error":"Upstream request failed. Verify the result before retrying."}
     app.logger.warning("tool=%s success=%s",name,not error)
     return reply({"isError":error,"content":[{"type":"text","text":json.dumps(result)}]})

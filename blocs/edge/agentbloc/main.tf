@@ -21,6 +21,11 @@ variable "enabled" {
   type    = bool
   default = false
 }
+variable "planner_enabled" {
+  description = "Mount a separate operator-managed secret containing the planner host and downstream authentication."
+  type        = bool
+  default     = false
+}
 variable "allow_write" {
   type    = bool
   default = false
@@ -78,7 +83,7 @@ output "deployment" {
             image           = var.image
             imagePullPolicy = "IfNotPresent"
             securityContext = local.security
-            envFrom         = [{ secretRef = { name = "agentbloc-files" } }]
+            envFrom         = concat([{ secretRef = { name = "agentbloc-files" } }], var.planner_enabled ? [{ secretRef = { name = "agentbloc-planner" } }] : [])
             env             = [{ name = "DAV_SERVER", value = var.dav_service }, { name = "ALLOW_WRITE", value = tostring(var.allow_write) }]
             resources       = { requests = { cpu = "10m", memory = "48Mi" }, limits = { cpu = "500m", memory = "384Mi" } }
             volumeMounts    = [{ name = "tmp", mountPath = "/tmp" }]
