@@ -51,3 +51,31 @@ demo = { image = "registry.example.org/demo:1" }
 ```
 
 For upgrades from the combined gateway move CLIENT_SHA256 into agentbloc-gateway, move DAV_SERVER and ALLOW_WRITE to the files adapter env and supply separate images for other integrations. Preserve the old deployment and Secrets for rollback until discovery and authenticated reads pass. The generic client passes arguments unchanged, including any adapter-specific retry IDs.
+
+## Python package boundaries
+
+Install the adapter SDK from this directory with `python -m pip install .` in a virtual environment. The wheel includes typed tools and contract validation. The image adds HTTP routing, storage and the built-in adapter. The CLI and Terraform entry points stay at their existing paths.
+
+```python
+from agentbloc import bind, tool
+from agentbloc.core.contracts import compile_tools
+
+
+class Inventory:
+    @tool
+    def lookup(self, sku: str) -> dict:
+        """Return a product identifier."""
+        return {"sku": sku}
+
+
+catalog = compile_tools(bind(Inventory()))
+assert catalog["lookup"].validator.is_valid({"sku": "example"})
+```
+
+- `agentbloc/sdk` binds decorated methods to the adapter protocol. Existing adapters can implement tools and run directly.
+- `agentbloc/core` defines the adapter and approval store protocols, public errors and validated tool contracts.
+- `agentbloc/runtime` hosts the gateway, socket registry, request handling and operator review. Calls through the sidecar enforce approval policy. Direct function calls bypass it.
+- `agentbloc/storage` implements atomic claims for short-lived review requests. A replacement store must reject expired or previously claimed requests before any handler runs.
+- `agentbloc/adapters` contains the Nextcloud integration. Private plugins continue to replace plugin.py in the derived image.
+
+Run `python -m unittest discover -s tests` with image dependencies and `python -m unittest discover -s cli` for the CLI. The root Python modules preserve existing import paths and Gunicorn commands.

@@ -20,7 +20,7 @@ class Tests(unittest.TestCase):
         h={'Authorization':'Bearer '+secret}
         self.assertEqual(c.post('/mcp',json=msg,headers={**h,'Origin':'https://example.invalid'}).status_code,403)
         from sidecar import create_app
-        with patch('registry.exchange',return_value=create_app().test_client().get('/tools').json):
+        with patch('agentbloc.runtime.registry.exchange',return_value=create_app().test_client().get('/tools').json):
             self.assertEqual(c.get('/ready').status_code,204)
         self.assertEqual(len(c.post('/mcp',json=msg,headers=h).json['result']['tools']),3)
         self.assertEqual(c.get('/mcp').status_code,405)
