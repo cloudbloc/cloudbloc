@@ -6,3 +6,5 @@
 !sidecar.py
 !contract.py
 !toolkit.py
+!agentbloc.py
+!approvals.py

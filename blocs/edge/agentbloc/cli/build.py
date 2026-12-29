@@ -49,6 +49,7 @@ def tested_images() -> tuple[str, dict[str, str]]:
     for path in paths:
         image = build_adapter(path, base)
         run = ["docker", "run", "-i", "--rm", "--network=none", "--read-only",
+               "--tmpfs=/tmp:rw,noexec,nosuid,size=16m",
                "--cap-drop=ALL", "--security-opt=no-new-privileges", image, "python"]
         suite = (path / "test_plugin.py").read_bytes()
         suite += b"\nimport unittest\nunittest.main(verbosity=2)\n"

@@ -48,3 +48,36 @@ When the adapter starts, each decorator stores the schema, docstring and callabl
 5. Verify Access policy and initial denial, then set enabled true and repeat the reviewed rollout. Transfer only client.json through an approved secure channel. Store AB_HOST as configuration and the three credentials as HTTP secrets restricted to the exact host. Verify discovery with client.py tools, a read and invalid-credential denial. No invitation is emailed. Revoke the service token at Access to disable access.
 
 The CLI does not provision Access identities or existing backend accounts. Use the module directly for custom Dockerfiles, multi-node image distribution or existing Terraform roots.
+
+## Typed methods and local approval
+
+Run `agentbloc add orders --typed` to generate two methods and a test. Use a class named Adapter or define exactly one local class with decorated methods and a zero-argument constructor. An explicit Adapter export takes precedence. Here is a standalone plugin.py using synthetic data.
+
+```python
+from agentbloc import tool
+
+
+class Orders:
+    @tool
+    def get_order(self, order_id: int) -> dict:
+        """Look up an order."""
+        return {"id": order_id, "status": "example"}
+
+    @tool(approval_required=True)
+    def cancel_order(self, order_id: int) -> dict:
+        """Simulate cancelling an order."""
+        return {"simulated_cancellation": order_id}
+```
+
+The method name is the public tool name. Its docstring describes the operation. Annotate all required parameters with str, int, float, bool, typed lists, string-keyed dictionaries or unions of these types. Nullable inputs still require a key. Defaults, variadic parameters and async handlers are unsupported. Return JSON-compatible values. Use explicit schemas for custom constraints. Avoid mixing registration styles within one class.
+
+A protected call returns `pending_approval` and a request ID. No write has happened yet. An operator with trusted pod exec access can inspect the exact request and type the prompted confirmation. Replace the namespace, adapter container and ID with your own.
+
+```sh
+kubectl -n agentbloc-demo exec -it deployment/agentbloc -c adapter-orders -- python -m agentbloc approve REQUEST_ID
+kubectl -n agentbloc-demo exec -it deployment/agentbloc -c adapter-orders -- python -m agentbloc reject REQUEST_ID
+```
+
+Use one command per request. The remote client cannot approve via MCP. The operator process creates a fresh adapter instance, revalidates arguments and consumes the request before running the method. Check current record versions and permissions in the backend. Use idempotency keys for real writes. A repeated submission creates a new request. Verify backend state after each attempt.
+
+The private SQLite queue stores plaintext arguments in the adapter's temporary volume. Keep credentials and sensitive payloads out of requests. Limit is 64 pending requests per adapter and 32 KiB of encoded arguments per request. Requests expire after 15 minutes and are pruned on subsequent queue activity. Pod replacement drops the queue. This supports one pod with a dedicated operator and provides no durable audit log. Review trusted adapter code before deployment. Direct Python calls bypass the sidecar.

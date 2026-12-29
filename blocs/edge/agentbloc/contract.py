@@ -14,11 +14,12 @@ class Tool:
     name: str
     description: str
     validator: Draft202012Validator
+    approval_required: bool = False
 
     def describe(self) -> dict:
         return {
             "name": self.name,
-            "description": self.description,
+            "description": self.description + (" [Requires operator approval]" if self.approval_required else ""),
             "inputSchema": self.validator.schema,
         }
 
@@ -46,5 +47,5 @@ def compile_tools(adapter) -> dict[str, Tool]:
         }
         Draft202012Validator.check_schema(schema)
         validator = Draft202012Validator(schema, registry=Registry())
-        tools[name] = Tool(name, description, validator)
+        tools[name] = Tool(name, description, validator, name in getattr(adapter, "approval_tools", ()))
     return tools

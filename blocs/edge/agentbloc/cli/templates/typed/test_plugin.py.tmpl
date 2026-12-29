@@ -1,0 +1,14 @@
+import unittest
+
+from sidecar import create_app
+
+
+class PluginTests(unittest.TestCase):
+    def test_discovery_and_dispatch(self):
+        client = create_app().test_client()
+        args = {"record_id": 42}
+        read = {"name": "__NAME___lookup", "arguments": args}
+        self.assertEqual(client.post("/call", json=read).json, {"result": {"id": 42}})
+        write = {"name": "__NAME___archive", "arguments": args}
+        result = client.post("/call", json=write).json["result"]
+        self.assertEqual(result["status"], "pending_approval")

@@ -1,0 +1,13 @@
+from agentbloc import tool
+
+
+class Adapter:
+    @tool
+    def __NAME___lookup(self, record_id: int) -> dict:
+        """Look up a synthetic record."""
+        return {"id": record_id}
+
+    @tool(approval_required=True)
+    def __NAME___archive(self, record_id: int) -> dict:
+        """Preview archiving a synthetic record without modifying real data."""
+        return {"preview": record_id}
