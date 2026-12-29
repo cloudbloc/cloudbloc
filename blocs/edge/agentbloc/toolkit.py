@@ -9,6 +9,7 @@ class Toolkit:
 
     def __init__(self):
         self.tools = {}
+        self.approval_tools = set()
         self._schemas = {}
         self._handlers = {}
 

@@ -2,12 +2,14 @@
 from flask import Flask, jsonify, request
 
 from contract import ToolError, compile_tools
-from plugin import Adapter
+from agentbloc import bind, load_adapter
+from approvals import ApprovalQueue
 
 
-def create_app(adapter=None) -> Flask:
-    if adapter is None:
-        adapter = Adapter()
+def create_app(adapter=None, *, queue=None) -> Flask:
+    adapter = load_adapter() if adapter is None else bind(adapter)
+    if queue is None:
+        queue = ApprovalQueue()
     catalog = compile_tools(adapter)
     app = Flask(__name__)
     app.config["MAX_CONTENT_LENGTH"] = 12 * 1024 * 1024
@@ -26,6 +28,9 @@ def create_app(adapter=None) -> Flask:
         try:
             if tool is None or not tool.validator.is_valid(args):
                 return jsonify(error="Invalid operation or arguments")
+            if tool.approval_required:
+                request_id = queue.submit(tool.name, args)
+                return jsonify(result={"status": "pending_approval", "request_id": request_id})
             return jsonify(result=adapter.run(tool.name, args))
         except ToolError as exc:
             return jsonify(error=str(exc))

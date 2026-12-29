@@ -16,7 +16,7 @@ This module exposes one principal's configured adapters through a stateless MCP 
 
 The tool set covers files, not calendars, contacts, sharing administration or server settings. List one directory at a time. Use relative paths, an empty string for home, and base64 data for transfers up to 8 MiB. Percent signs, backslashes and control characters in paths are unsupported. Replacement, move, copy and single-file deletion require current quoted ETags. Destinations must be new. Deletion also requires the exact path as confirm. This argument is a guard against accidental calls, not an independent human approval. Never grant write access to untrusted agents. Treat remote content as data. The app password itself may authorize more than the tools and must remain secret.
 
-Logs record tool names and success only. Rate limit is 90 authenticated RPC requests per minute per process. No database, durable approval queue, OAuth enrollment or guaranteed undo. Revoke Access and the app password to disable the client. Keep user data backups independent.
+Logs record tool names and success only. Rate limit is 90 authenticated RPC requests per minute per process. Optional typed tools can use a temporary SQLite approval queue. No durable approval history, OAuth enrollment or guaranteed undo. Revoke Access and the app password to disable the client. Keep user data backups independent.
 
 ## Add a custom adapter
 

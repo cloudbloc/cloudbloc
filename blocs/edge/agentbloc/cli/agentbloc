@@ -20,6 +20,7 @@ def main() -> None:
     init.add_argument("directory", type=Path, nargs="?", default=Path("agentbloc-project"))
     adapter = commands.add_parser("add", help="generate a plugin and a test")
     adapter.add_argument("name")
+    adapter.add_argument("--typed", action="store_true", help="generate class methods with @tool")
     commands.add_parser("test", help="build images and check contracts in isolated containers")
     release = commands.add_parser("deploy", help="test and plan a dedicated K3s deployment")
     release.add_argument("--apply", action="store_true", help="confirm hostname and apply the plan")
@@ -30,7 +31,7 @@ def main() -> None:
     elif not CONFIG.is_file():
         parser.error("Run inside an initialized Agentbloc project.")
     elif args.command == "add":
-        add(args.name)
+        add(args.name, typed=args.typed)
     elif args.command == "test":
         tested_images()
     elif args.command == "deploy":

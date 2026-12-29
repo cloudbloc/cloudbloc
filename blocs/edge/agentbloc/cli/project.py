@@ -28,14 +28,15 @@ def initialize(directory: Path) -> None:
     print(f"Created {directory}. Enter that directory and run agentbloc add inventory.")
 
 
-def add(name: str) -> None:
+def add(name: str, *, typed: bool = False) -> None:
     if not LABEL.fullmatch(name):
         raise ValueError("Use a lowercase DNS label starting with a letter, up to 40 characters.")
     target = Path("adapters") / name
     target.mkdir()
     for file in ("plugin.py", "test_plugin.py"):
-        template = (TEMPLATES / (file + ".tmpl")).read_text()
-        (target / file).write_text(template.replace("__NAME__", name))
+        folder = TEMPLATES / "typed" if typed else TEMPLATES
+        template = (folder / (file + ".tmpl")).read_text()
+        (target / file).write_text(template.replace("__NAME__", name.replace("-", "_") if typed else name))
     print(f"Created {target}. Edit plugin.py and test_plugin.py, then run agentbloc test.")
 
 
