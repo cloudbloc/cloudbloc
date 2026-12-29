@@ -1,0 +1,12 @@
+import unittest
+
+from sidecar import create_app
+
+
+class PluginTests(unittest.TestCase):
+    def test_double(self):
+        client = create_app().test_client()
+        for number, expected in [(21, {"result": {"answer": 42}}),
+                                 (0, {"error": "Invalid operation or arguments"})]:
+            request = {"name": "__NAME___double", "arguments": {"number": number}}
+            self.assertEqual(client.post("/call", json=request).json, expected)
