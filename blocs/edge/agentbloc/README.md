@@ -4,7 +4,7 @@ This module exposes one principal's configured adapters through a stateless MCP 
 
 ## Installation
 
-1. Build the included Dockerfile and publish to an authorized registry or import into your cluster. Run test_gateway.py with the image dependencies. Use a digest or immutable tag.
+1. Build the included Dockerfile and publish to an authorized registry or import into your cluster. Run python -m unittest discover with the image dependencies. Use a digest or immutable tag.
 2. Create a dedicated remotely managed Cloudflare tunnel and an Access application on your hostname with only one Service Auth rule restricted to the intended service token. Avoid bypass policies. Terraform manages DNS and ingress. Access and credential lifecycle are operator-managed.
 3. Create the namespace and three Kubernetes Secrets outside Terraform. agentbloc-tunnel takes token. agentbloc-files takes DAV_USER, DAV_SECRET (revocable Nextcloud app password), DAV_HOST (trusted Host header). agentbloc-gateway takes CLIENT_SHA256 (lowercase SHA256 of an independent random client token without newline). Use a dedicated non-admin account where possible. This adapter relies on an isolated trusted HTTP network between the pod and Nextcloud. Do not point it across a public network.
 4. Start with enabled and allow_write false. Apply Terraform, then render the deployment with terraform output -json deployment and pipe it into kubectl apply -f -. Reapply the manifest after changing settings. Restart the deployment after rotating secrets. Validate denials and a read with a test account before enabling writes.
@@ -20,18 +20,18 @@ Logs record tool names and success only. Rate limit is 90 authenticated RPC requ
 
 Each entry in the Terraform adapters map starts one reviewed container. The gateway discovers tools over separate Unix sockets and rejects duplicate names. No code is loaded from client requests. All tools share the same caller identity. Containers share a pod network, so use separate deployments for different trust boundaries. Never put credentials in env or Terraform state. Use secret_ref for a Kubernetes Secret dedicated to that adapter.
 
-In your own project create plugin.py with an Adapter class. Each tool declares a description and required fields. Fields default to strings. Override schema(field) for other JSON Schema types. Validate values and permissions in run, return JSON-compatible results and use plain ValueError only for messages safe to show callers. The instance serves concurrent requests.
+In your own project create plugin.py with an Adapter class. Each tool declares a description and required fields. Fields default to strings. Use `field_schema(tool, field)` for per-tool constraints. Existing `schema(field)` plugins still work. The sidecar checks JSON Schema Draft 2020-12 declarations at startup and validates arguments before calling the adapter. Use self-contained schemas. Remote references are disabled. Keep domain rules and permissions in `run`. The instance serves concurrent requests.
+
+When upgrading, replace intentionally public `ValueError` messages with `from contract import ToolError` and raise `ToolError` with safe text. Ordinary exceptions now return generic messages.
 
 ```python
 class Adapter:
-    tools = {"demo_double": ("Double an integer", ["number"])}
+    tools = {"demo_double": ("Double a positive integer", ["number"])}
 
-    def schema(self, field):
-        return {"type": "integer"}
+    def field_schema(self, tool, field):
+        return {"type": "integer", "minimum": 1}
 
     def run(self, name, args):
-        if name != "demo_double" or type(args["number"]) is not int:
-            raise ValueError("Expected an integer")
         return {"answer": args["number"] * 2}
 ```
 

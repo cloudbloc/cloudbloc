@@ -5,6 +5,7 @@ import os
 import re
 from urllib.parse import quote, unquote, urlsplit
 from defusedxml import ElementTree as ET
+from contract import ToolError
 
 LIMIT = 8 * 1024 * 1024
 READ = {
@@ -23,9 +24,9 @@ WRITE = {
 
 def clean(p):
     if not isinstance(p,str) or len(p)>2048 or re.search(r'[\\%\x00-\x1f\x7f]',p):
-        raise ValueError("Invalid path")
+        raise ToolError("Invalid path")
     if p and any(not x or x in (".","..") for x in p.split("/")):
-        raise ValueError("Use a relative path")
+        raise ToolError("Use a relative path")
     return p
 
 class Files:
@@ -45,10 +46,10 @@ class Files:
                 **(headers or {})})
             r = conn.getresponse()
             if r.status not in (200,201,204,207) or (r.status==207 and method!="PROPFIND"):
-                raise ValueError("Nextcloud HTTP "+str(r.status)+". Refresh metadata before retrying.")
+                raise ToolError("Nextcloud HTTP "+str(r.status)+". Refresh metadata before retrying.")
             data = r.read(LIMIT+1)
             if len(data)>LIMIT:
-                raise ValueError("Response exceeds 8 MiB")
+                raise ToolError("Response exceeds 8 MiB")
             return data
         finally:
             conn.close()
@@ -60,63 +61,63 @@ class Files:
         for item in ET.fromstring(raw).findall("{DAV:}response"):
             href = unquote(urlsplit(item.findtext("{DAV:}href")).path)
             if not href.startswith(unquote(self.root)):
-                raise ValueError("Unexpected DAV root")
+                raise ToolError("Unexpected DAV root")
             name = href[len(unquote(self.root)):].rstrip("/")
             if children and name==path:
                 continue
             prop = item.find(".//{DAV:}prop")
             if prop is None:
-                raise ValueError("Missing properties")
+                raise ToolError("Missing properties")
             rows.append(dict(path=name,folder=prop.find(".//{DAV:}collection") is not None,
                 etag=prop.findtext("{DAV:}getetag"),bytes=prop.findtext("{DAV:}getcontentlength"),
                 modified=prop.findtext("{DAV:}getlastmodified")))
         if children:
             return rows
         if len(rows)!=1 or rows[0]["path"]!=path:
-            raise ValueError("Unexpected metadata")
+            raise ToolError("Unexpected metadata")
         return rows[0]
 
     def run(self,action,args):
         if not isinstance(action,str) or action not in self.tools or type(args)!=dict or set(args)!=set(self.tools[action][1]):
-            raise ValueError("Invalid tool or arguments")
+            raise ToolError("Invalid tool or arguments")
         if any(type(x)!=str for x in args.values()):
-            raise ValueError("String values required")
+            raise ToolError("String values required")
         path=clean(args["path"])
         if action=="list":
             return self.metadata(path,True)
         if not path:
-            raise ValueError("Home is protected")
+            raise ToolError("Home is protected")
         if action=="stat":
             return self.metadata(path)
         if action=="read":
             if self.metadata(path)["folder"]:
-                raise ValueError("Use list for folders")
+                raise ToolError("Use list for folders")
             return {"data":base64.b64encode(self.request("GET",path)).decode()}
         headers={}
         if "etag" in args:
             tag=args["etag"]
             if not re.fullmatch(r'"[a-zA-Z0-9._:-]{1,180}"',tag):
-                raise ValueError("Use the exact quoted ETag")
+                raise ToolError("Use the exact quoted ETag")
             current=self.metadata(path)
             if tag!=current["etag"] or (current["folder"] and action in ("delete","replace")):
-                raise ValueError("Changed or protected item")
+                raise ToolError("Changed or protected item")
             headers["If-Match"]=tag
         if action=="delete":
             if args["confirm"]!=path:
-                raise ValueError("Confirm the exact path")
+                raise ToolError("Confirm the exact path")
             self.request("DELETE",path,headers)
         elif action=="mkdir":
             self.request("MKCOL",path)
         elif action in ("move","copy"):
             dest=clean(args["destination"])
             if not dest or dest==path or dest.startswith(path+"/"):
-                raise ValueError("Invalid destination")
+                raise ToolError("Invalid destination")
             headers.update({"Destination":"http://"+self.host+self.root+quote(dest,safe="/"),"Overwrite":"F"})
             self.request(action.upper(),path,headers)
         else:
             data=base64.b64decode(args["data"],validate=True)
             if len(data)>LIMIT:
-                raise ValueError("Upload exceeds 8 MiB")
+                raise ToolError("Upload exceeds 8 MiB")
             if action=="upload":
                 headers["If-None-Match"]="*"
             self.request("PUT",path,headers,data)

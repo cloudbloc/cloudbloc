@@ -3,6 +3,7 @@ import hashlib, hmac, json, logging, os, threading, time
 from collections import deque
 from flask import Flask, request, abort, jsonify
 from registry import Registry
+from contract import ToolError
 
 app=Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"]=12*1024*1024
@@ -71,9 +72,9 @@ def rpc():
     error=False
     try:
         result=registry.run(name,params.get("arguments",{}))
-    except ValueError as exc:
+    except ToolError as exc:
         error=True
-        result={"error":str(exc) if type(exc) is ValueError else "Invalid input"}
+        result={"error":str(exc)}
     except Exception:
         error=True
         result={"error":"Upstream request failed. Verify the result before retrying."}
