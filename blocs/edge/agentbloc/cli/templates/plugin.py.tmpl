@@ -1,0 +1,8 @@
+class Adapter:
+    tools = {"__NAME___double": ("Double a positive integer", ["number"])}
+
+    def field_schema(self, tool, field):
+        return {"type": "integer", "minimum": 1}
+
+    def run(self, name, args):
+        return {"answer": args["number"] * 2}

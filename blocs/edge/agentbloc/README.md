@@ -1,5 +1,7 @@
 # Agentbloc on Kubernetes
 
+See the [developer CLI and decorator example](CLI.md) for a new single-node project.
+
 This module exposes one principal's configured adapters through a stateless MCP endpoint at /mcp. Deploy a separate namespace, hostname, Access audience, dedicated tunnel and service token per user. No inbound Service is needed. Cloudflared must verify the audience before connecting to pod loopback. Never share a tunnel with unrelated apps because this module manages its complete ingress list.
 
 ## Installation

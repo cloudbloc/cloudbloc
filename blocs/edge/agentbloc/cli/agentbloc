@@ -1,0 +1,49 @@
+#!/usr/bin/env python3
+"""Scaffold and deploy a dedicated Agentbloc gateway."""
+import argparse
+import getpass
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+from build import tested_images
+from deploy import deploy
+from project import CONFIG, add, initialize, invite, settings
+
+
+def main() -> None:
+    os.umask(0o077)
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="command", required=True)
+    init = commands.add_parser("init", help="create a new project directory")
+    init.add_argument("directory", type=Path, nargs="?", default=Path("agentbloc-project"))
+    adapter = commands.add_parser("add", help="generate a plugin and a test")
+    adapter.add_argument("name")
+    commands.add_parser("test", help="build images and check contracts in isolated containers")
+    release = commands.add_parser("deploy", help="test and plan a dedicated K3s deployment")
+    release.add_argument("--apply", action="store_true", help="confirm hostname and apply the plan")
+    commands.add_parser("invite", help="prepare private client and verifier files for one identity")
+    args = parser.parse_args()
+    if args.command == "init":
+        initialize(args.directory)
+    elif not CONFIG.is_file():
+        parser.error("Run inside an initialized Agentbloc project.")
+    elif args.command == "add":
+        add(args.name)
+    elif args.command == "test":
+        tested_images()
+    elif args.command == "deploy":
+        deploy(args.apply)
+    elif args.command == "invite":
+        config = settings()
+        if not sys.stdin.isatty():
+            parser.error("Use an interactive terminal for Access credentials.")
+        invite(config, getpass.getpass("Access client ID: "), getpass.getpass("Access secret: "))
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, EOFError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as error:
+        sys.exit(f"Agentbloc: {error}")
