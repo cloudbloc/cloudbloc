@@ -5,6 +5,7 @@ import os
 import re
 import socket
 from threading import Lock
+from contract import ToolError
 
 
 class Connection(http.client.HTTPConnection):
@@ -56,5 +57,5 @@ class Registry:
         adapter, _ = self.catalog()[name]
         answer = exchange(adapter, dict(name=name, arguments=args))
         if "error" in answer:
-            raise ValueError(answer["error"])
+            raise ToolError(answer["error"])
         return answer["result"]
