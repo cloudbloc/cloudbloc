@@ -83,7 +83,7 @@ class MethodTests(unittest.TestCase):
         def confirm(_):
             clock.return_value = 10**12
             return "approve " + key
-        with patch("approvals.time.time", return_value=1) as clock, self.assertRaises(ToolError):
+        with patch("agentbloc.storage.sqlite.time.time", return_value=1) as clock, self.assertRaises(ToolError):
             decide(self.adapter, self.queue, key, True, confirm)
         self.assertEqual(self.orders.cancelled, [])
 

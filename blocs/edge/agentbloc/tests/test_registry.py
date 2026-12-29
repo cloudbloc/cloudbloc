@@ -28,7 +28,7 @@ class Tests(unittest.TestCase):
                 return client.get("/tools").json
             return client.post("/call", json=body).json
 
-        with patch("registry.exchange", exchange):
+        with patch("agentbloc.runtime.registry.exchange", exchange):
             registry = Registry()
             schema = registry.catalog()["double"][1]["inputSchema"]
             self.assertEqual(schema["properties"]["x"]["type"], "integer")
@@ -42,6 +42,6 @@ class Tests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             Registry()
         os.environ["ADAPTERS"] = '["one","two"]'
-        with patch("registry.exchange", return_value=[{"name": "same"}]):
+        with patch("agentbloc.runtime.registry.exchange", return_value=[{"name": "same"}]):
             with self.assertRaises(RuntimeError):
                 Registry().catalog()

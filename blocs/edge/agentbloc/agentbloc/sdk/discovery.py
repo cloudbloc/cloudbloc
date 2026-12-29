@@ -1,24 +1,11 @@
-"""Typed tool declarations and the local operator entry point."""
+"""Discover and bind typed methods."""
 import inspect
-from collections.abc import Callable
+
 from types import UnionType
 from typing import Union, get_args, get_origin, get_type_hints
 
-from toolkit import Toolkit
-
-
-def tool(handler: Callable | None = None, *, approval_required: bool = False):
-    """Expose a synchronous instance method using its name, docstring and hints."""
-    if type(approval_required) is not bool:
-        raise TypeError("approval_required must be a boolean")
-
-    def mark(method: Callable) -> Callable:
-        if not inspect.isfunction(method) or hasattr(method, "_agentbloc_approval"):
-            raise TypeError("Apply @tool once to an instance method")
-        method._agentbloc_approval = approval_required
-        return method
-
-    return mark if handler is None else mark(handler)
+from .toolkit import Toolkit
+from ..core.interfaces import Adapter
 
 
 def _schema(hint) -> dict:
@@ -41,7 +28,7 @@ def _methods(cls: type) -> list[str]:
             if hasattr(fn, "_agentbloc_approval")]
 
 
-def bind(instance):
+def bind(instance) -> Adapter:
     """Adapt marked methods to the same contract as existing plugins."""
     names = _methods(type(instance))
     if not names:
@@ -65,7 +52,7 @@ def bind(instance):
     return adapter
 
 
-def load_adapter():
+def load_adapter() -> Adapter:
     """Prefer the explicit Adapter export, otherwise find one local tool class."""
     import plugin
 
@@ -77,9 +64,3 @@ def load_adapter():
             raise TypeError("Export Adapter or define one class with @tool methods")
         factory = classes[0]
     return bind(factory())
-
-
-if __name__ == "__main__":
-    from approvals import review
-
-    review(load_adapter())
