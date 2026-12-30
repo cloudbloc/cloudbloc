@@ -16,6 +16,13 @@ locals {
 # Reserve a global static IP for the Ingress
 resource "google_compute_global_address" "edge_ip" {
   name = var.edge_ip_name
+
+  lifecycle {
+    precondition {
+      condition     = length(setintersection(keys(var.additional_routes), local.reserved_hosts)) == 0
+      error_message = "Each additional route must have its own hostname outside the Grafana and legacy Searchbloc routes."
+    }
+  }
 }
 
 # FrontendConfig (GKE) to enforce HTTPS redirect
@@ -76,20 +83,18 @@ resource "kubernetes_ingress_v1" "grafana" {
         }
       }
     }
-    # SearchBloc hosts (only if enabled)
     dynamic "rule" {
-      for_each = var.enable_searchbloc ? toset(var.searchbloc_domains) : []
+      for_each = local.service_routes
       content {
-        host = rule.value
+        host = rule.key
         http {
           path {
             path      = "/"
             path_type = "Prefix"
             backend {
               service {
-                # NOTE: must be same namespace as this Ingress (see constraint below)
-                name = var.searchbloc_service
-                port { number = var.searchbloc_port }
+                name = rule.value.service
+                port { number = rule.value.port }
               }
             }
           }
@@ -103,7 +108,7 @@ resource "kubernetes_ingress_v1" "grafana" {
 
 # DNS A records for both sets (pointing to same global IP)
 resource "google_dns_record_set" "a_records" {
-  for_each     = toset(var.enable_searchbloc ? concat(var.domains, var.searchbloc_domains) : var.domains)
+  for_each     = toset(local.all_domains)
   name         = "${each.value}."
   type         = "A"
   ttl          = 300

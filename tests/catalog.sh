@@ -16,5 +16,7 @@ while read -r module; do
   if [[ -f "$module/tests/promotion.tftest.hcl" ]]; then
     cp examples/appbloc/workload.json "$target/workload.tfvars.json"
     terraform -chdir="$target" test -var-file=workload.tfvars.json -no-color
+  elif [[ -d "$module/tests" ]]; then
+    terraform -chdir="$target" test -no-color
   fi
 done < "$work/modules"

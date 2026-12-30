@@ -1,6 +1,7 @@
 """Verify catalog links and print the modules to validate, one per line."""
 
 import json
+import os
 from pathlib import Path
 
 
@@ -20,11 +21,15 @@ def modules() -> list[Path]:
         for runtime, entry in entries.items():
             module = Path("blocs", product, "terraform", runtime)
             legacy = Path(entry["legacy"])
-            assert Path(entry["example"]).is_dir(), entry
+            example = Path(entry["example"])
+            assert example.is_dir(), entry
+            source = os.path.relpath(module, example)
+            assert source in (example / "main.tf").read_text(), example
             assert Path(entry["release"]) in (module, *module.parents), entry
             releases.add(entry["release"])
             files = sorted(module.glob("*.tf"))
-            assert files and [p.name for p in files] == sorted(p.name for p in legacy.glob("*.tf")), legacy
+            assert files, module
+            assert {p.name for p in files} == {p.name for p in legacy.glob("*.tf")}, legacy
             for path in files:
                 assert path.samefile(legacy / path.name), path
             targets.add(module)

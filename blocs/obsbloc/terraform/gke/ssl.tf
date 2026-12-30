@@ -1,11 +1,5 @@
-# Managed cert gets both Obs + Search domains when enabled
 locals {
-  # full host list (obs + searchbloc if enabled)
-  all_domains = sort(distinct(
-    var.enable_searchbloc ? concat(var.domains, var.searchbloc_domains) : var.domains
-  ))
-
-  # change name when domains change (forces a *new* cert instead of in-place update)
+  # Rotate the certificate when the hostname set changes.
   cert_name = "${var.app_name}-cert-${substr(sha1(join(",", local.all_domains)), 0, 8)}"
 }
 

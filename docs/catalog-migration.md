@@ -21,3 +21,10 @@ deployments use the sibling cloud-run directory.
 Switching targets is a separate deployment with independent state. Never copy
 local Terraform state into production. Appbloc tracks separate Kubernetes and
 GKE releases. Sitebloc releases both targets together.
+
+## Searchbloc example
+
+Check the namespace variable before upgrading the example. Earlier versions
+hardcoded the shared namespace and ignored this input. Keep the existing
+namespace explicitly to avoid replacing resources. Review a separate migration
+plan before relocating any persistent workload.
