@@ -52,3 +52,5 @@ __pycache__/
 .cloudbloc/
 
 **/backend/prd.conf
+
+**/cloudbloc-v1-imports.tf

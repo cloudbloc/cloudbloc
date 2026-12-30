@@ -1,7 +1,7 @@
-resource "kubernetes_config_map" "alertmanager_config" {
+resource "kubernetes_config_map_v1" "alertmanager_config" {
   metadata {
     name      = "alertmanager"
-    namespace = kubernetes_namespace.namespace.metadata[0].name
+    namespace = kubernetes_namespace_v1.namespace.metadata[0].name
   }
   data = {
     "alertmanager.yml" = <<-EOT
@@ -14,10 +14,10 @@ resource "kubernetes_config_map" "alertmanager_config" {
   }
 }
 
-resource "kubernetes_deployment" "alertmanager" {
+resource "kubernetes_deployment_v1" "alertmanager" {
   metadata {
     name      = "alertmanager"
-    namespace = kubernetes_namespace.namespace.metadata[0].name
+    namespace = kubernetes_namespace_v1.namespace.metadata[0].name
     labels    = var.labels
   }
   spec {
@@ -55,7 +55,7 @@ resource "kubernetes_deployment" "alertmanager" {
 
         volume {
           name = "cfg"
-          config_map { name = kubernetes_config_map.alertmanager_config.metadata[0].name }
+          config_map { name = kubernetes_config_map_v1.alertmanager_config.metadata[0].name }
         }
       }
     }
@@ -77,10 +77,10 @@ resource "kubernetes_deployment" "alertmanager" {
   }
 }
 
-resource "kubernetes_service" "alertmanager" {
+resource "kubernetes_service_v1" "alertmanager" {
   metadata {
     name      = "alertmanager"
-    namespace = kubernetes_namespace.namespace.metadata[0].name
+    namespace = kubernetes_namespace_v1.namespace.metadata[0].name
     labels    = var.labels
   }
 

@@ -1,5 +1,7 @@
 # appbloc — GKE HTTPS app behind Global LB
 
+> **Existing state:** Read the [Kubernetes v1 migration guide](../../../../docs/kubernetes-v1.md) before changing module pins. Terraform 1.7+ is required.
+
 Deploy a containerized web app to **Google Kubernetes Engine** behind a **Global HTTP(S) Load Balancer** with a **Google ManagedCertificate**, automatic **HTTP→HTTPS redirect**, optional **Cloud Armor**, and **Cloud DNS** records. Production-minded defaults with minimal inputs.
 
 > Status: **v0.3.0 (Preview)** — solid for simple, stateless web apps.

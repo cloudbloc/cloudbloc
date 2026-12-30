@@ -1,5 +1,5 @@
 # Deployment: Meilisearch + Nginx + init containers
-resource "kubernetes_deployment" "meili" {
+resource "kubernetes_deployment_v1" "meili" {
   metadata {
     name      = var.app_name
     namespace = var.namespace
@@ -110,7 +110,7 @@ resource "kubernetes_deployment" "meili" {
 
           env_from {
             secret_ref {
-              name = kubernetes_secret.meili.metadata[0].name
+              name = kubernetes_secret_v1.meili.metadata[0].name
             }
           }
 
@@ -208,7 +208,7 @@ resource "kubernetes_deployment" "meili" {
           name = "data"
 
           persistent_volume_claim {
-            claim_name = kubernetes_persistent_volume_claim.data.metadata[0].name
+            claim_name = kubernetes_persistent_volume_claim_v1.data.metadata[0].name
           }
         }
 
@@ -216,7 +216,7 @@ resource "kubernetes_deployment" "meili" {
           name = "nginx-conf"
 
           config_map {
-            name = kubernetes_config_map.nginx_conf.metadata[0].name
+            name = kubernetes_config_map_v1.nginx_conf.metadata[0].name
           }
         }
 
@@ -224,7 +224,7 @@ resource "kubernetes_deployment" "meili" {
           name = "ui-config"
 
           config_map {
-            name = kubernetes_config_map.ui.metadata[0].name
+            name = kubernetes_config_map_v1.ui.metadata[0].name
           }
         }
 
@@ -263,12 +263,12 @@ resource "kubernetes_deployment" "meili" {
 
   # ensure PVC exists before scheduling pods
   depends_on = [
-    kubernetes_persistent_volume_claim.data
+    kubernetes_persistent_volume_claim_v1.data
   ]
 }
 
 # Service: front port 80 (Nginx), NEG for GCLB
-resource "kubernetes_service" "meili" {
+resource "kubernetes_service_v1" "meili" {
   metadata {
     name      = var.app_name
     namespace = var.namespace

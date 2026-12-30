@@ -3,15 +3,15 @@ resource "random_id" "pvc_suffix" {
   keepers     = { data_rev = var.data_rev } # changes when data_rev changes
 }
 
-resource "kubernetes_namespace" "namespace" {
+resource "kubernetes_namespace_v1" "namespace" {
   metadata { name = var.namespace }
 }
 
 # Grafana (anonymous, read-only)
-resource "kubernetes_config_map" "grafana_ini" {
+resource "kubernetes_config_map_v1" "grafana_ini" {
   metadata {
     name      = "grafana-ini"
-    namespace = kubernetes_namespace.namespace.metadata[0].name
+    namespace = kubernetes_namespace_v1.namespace.metadata[0].name
   }
 
   data = {
@@ -24,10 +24,10 @@ resource "kubernetes_config_map" "grafana_ini" {
 }
 
 # Pre-provision Prometheus datasource
-resource "kubernetes_config_map" "grafana_datasource" {
+resource "kubernetes_config_map_v1" "grafana_datasource" {
   metadata {
     name      = "grafana-datasource"
-    namespace = kubernetes_namespace.namespace.metadata[0].name
+    namespace = kubernetes_namespace_v1.namespace.metadata[0].name
   }
 
   data = {
@@ -44,10 +44,10 @@ resource "kubernetes_config_map" "grafana_datasource" {
 }
 
 # Provisioning: tell Grafana to auto-load dashboards from a folder
-resource "kubernetes_config_map" "grafana_dashboard_provider" {
+resource "kubernetes_config_map_v1" "grafana_dashboard_provider" {
   metadata {
     name      = "grafana-dashboard-provider"
-    namespace = kubernetes_namespace.namespace.metadata[0].name
+    namespace = kubernetes_namespace_v1.namespace.metadata[0].name
   }
 
   data = {
@@ -68,19 +68,19 @@ resource "kubernetes_config_map" "grafana_dashboard_provider" {
 }
 
 # A tiny default dashboard so first load isn't empty
-resource "kubernetes_config_map" "grafana_dashboards" {
+resource "kubernetes_config_map_v1" "grafana_dashboards" {
   metadata {
     name      = "grafana-dashboards"
-    namespace = kubernetes_namespace.namespace.metadata[0].name
+    namespace = kubernetes_namespace_v1.namespace.metadata[0].name
   }
 
   data = local.effective_dashboards_json
 }
 
-resource "kubernetes_deployment" "grafana" {
+resource "kubernetes_deployment_v1" "grafana" {
   metadata {
     name      = var.app_name
-    namespace = kubernetes_namespace.namespace.metadata[0].name
+    namespace = kubernetes_namespace_v1.namespace.metadata[0].name
     labels    = var.labels
   }
 
@@ -178,22 +178,22 @@ resource "kubernetes_deployment" "grafana" {
 
         volume {
           name = "grafana-ini"
-          config_map { name = kubernetes_config_map.grafana_ini.metadata[0].name }
+          config_map { name = kubernetes_config_map_v1.grafana_ini.metadata[0].name }
         }
 
         volume {
           name = "grafana-datasource"
-          config_map { name = kubernetes_config_map.grafana_datasource.metadata[0].name }
+          config_map { name = kubernetes_config_map_v1.grafana_datasource.metadata[0].name }
         }
 
         volume {
           name = "grafana-dashboard-provider"
-          config_map { name = kubernetes_config_map.grafana_dashboard_provider.metadata[0].name }
+          config_map { name = kubernetes_config_map_v1.grafana_dashboard_provider.metadata[0].name }
         }
 
         volume {
           name = "grafana-dashboards"
-          config_map { name = kubernetes_config_map.grafana_dashboards.metadata[0].name }
+          config_map { name = kubernetes_config_map_v1.grafana_dashboards.metadata[0].name }
         }
       }
     }
@@ -211,10 +211,10 @@ resource "kubernetes_deployment" "grafana" {
   }
 }
 
-resource "kubernetes_service" "grafana" {
+resource "kubernetes_service_v1" "grafana" {
   metadata {
     name      = "${var.app_name}-svc"
-    namespace = kubernetes_namespace.namespace.metadata[0].name
+    namespace = kubernetes_namespace_v1.namespace.metadata[0].name
     annotations = {
       "cloud.google.com/neg" = jsonencode({ ingress = true })
     }

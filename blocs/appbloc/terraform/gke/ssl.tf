@@ -4,7 +4,7 @@ resource "kubernetes_manifest" "managed_cert" {
     kind       = "ManagedCertificate"
     metadata = {
       name      = "${var.app_name}-cert"
-      namespace = kubernetes_namespace.namespace.metadata[0].name
+      namespace = kubernetes_namespace_v1.namespace.metadata[0].name
     }
     spec = {
       domains = var.domains

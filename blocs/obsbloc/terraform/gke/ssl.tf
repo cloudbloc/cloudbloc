@@ -9,7 +9,7 @@ resource "kubernetes_manifest" "managed_cert" {
     kind       = "ManagedCertificate"
     metadata = {
       name      = local.cert_name
-      namespace = kubernetes_namespace.namespace.metadata[0].name
+      namespace = kubernetes_namespace_v1.namespace.metadata[0].name
     }
     spec = { domains = local.all_domains }
   }

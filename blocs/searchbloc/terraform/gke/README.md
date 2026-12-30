@@ -1,5 +1,7 @@
 # SearchBloc (Meilisearch + UI)
 
+> **Existing state:** Read the [Kubernetes v1 migration guide](../../../../docs/kubernetes-v1.md) before changing module pins. Terraform 1.7+ is required.
+
 Opinionated, production‑ready Meilisearch on Kubernetes with a tiny Nginx edge for a bundled static UI and a first‑class backup story. Defaults are tuned for GKE Autopilot but work on standard K8s too.
 
 > **Tagline:** lightning‑fast search, self‑hosted, GitOps‑friendly.
@@ -42,7 +44,7 @@ Opinionated, production‑ready Meilisearch on Kubernetes with a tiny Nginx edge
 
 ## Requirements
 
-* **Terraform** ≥ 1.5
+* **Terraform** ≥ 1.7
 * Providers:
 
   * `kubernetes` ≥ 2.25 (configured against your cluster)

@@ -16,7 +16,7 @@ locals {
 }
 
 # Nginx reverse proxy: / -> static UI, /api/* -> Meilisearch
-resource "kubernetes_config_map" "nginx_conf" {
+resource "kubernetes_config_map_v1" "nginx_conf" {
   metadata {
     name      = "${var.app_name}-nginx-conf"
     namespace = var.namespace
@@ -60,7 +60,7 @@ resource "kubernetes_config_map" "nginx_conf" {
 }
 
 # Minimal UI (index.html) — initContainer injects PUBLIC_SEARCH_KEY
-resource "kubernetes_config_map" "ui" {
+resource "kubernetes_config_map_v1" "ui" {
   metadata {
     name      = "${var.app_name}-ui"
     namespace = var.namespace
@@ -73,7 +73,7 @@ resource "kubernetes_config_map" "ui" {
 }
 
 # Storage (PVC rotates with data_rev) & Secret
-resource "kubernetes_persistent_volume_claim" "data" {
+resource "kubernetes_persistent_volume_claim_v1" "data" {
   metadata {
     # example: searchbloc-data-r2ab3c
     name      = "${var.app_name}-data-r${var.data_rev}${random_id.pvc_suffix.hex}"
