@@ -65,8 +65,8 @@ def initialize(cloud: dict | None) -> None:
 
 def settings() -> tuple[dict, dict | None]:
     data = json.loads(CONFIG.read_text())
-    if not isinstance(data, dict) or set(data) - {"gcp", "appbloc"}:
-        raise ValueError("Only gcp and appbloc settings are supported. No public access or volumes.")
+    if not isinstance(data, dict) or set(data) - {"gcp", "appbloc", "promotion"}:
+        raise ValueError("Only gcp, appbloc and promotion settings are supported.")
     cloud = data["gcp"]
     if cloud is not None:
         if not isinstance(cloud, dict) or set(cloud) != {"project_id", "region", "manage_project_services"}:

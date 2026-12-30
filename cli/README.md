@@ -52,9 +52,74 @@ brief interruption. Rollback covers the container and port only.
 
 Use `cloudbloc down` in the same directory to remove the service and clear
 the saved release, including after an unsuccessful first start. Local
-images remain cached. Source builds do not publish images. To use Cloud
-Run, publish a trusted image separately and use the digest workflow below
-in a new directory.
+images remain cached. Promote the release before running down.
+
+For an opt-in live test, run `python3 cli/smoke_local.py` from the repository
+root. This builds three sample images, tests an update and a failing health
+check, verifies the restored HTTP response and removes the temporary Compose
+project and labelled images. Docker may retain build cache.
+
+## Promote a tested source image
+
+After local up, add a top-level `promotion` object to cloudbloc.json alongside
+`appbloc` and `gcp`. Keep `gcp` set to null so local commands stay local.
+
+```json
+{
+  "promotion": {
+    "repository": "apps",
+    "state_bucket": "example-private-state",
+    "usage": {
+      "monthly_requests": 1000000,
+      "active_seconds": 10000,
+      "budget_usd": "2.00"
+    }
+  }
+}
+```
+
+Only repository is required for source promotion. Use an existing private
+Artifact Registry Docker repository in the target project and region.
+[Configure Docker authentication](https://cloud.google.com/artifact-registry/docs/docker/authentication)
+and grant the publisher write access. Omit state_bucket for local state.
+Replace the example names before running these commands.
+
+```sh
+cloudbloc plan --offline --project example-project
+cloudbloc up --project example-project
+```
+
+Up proposes uploading the last healthy linux/amd64 release, including its
+image layers. Review the destination and type `publish` to approve. Local
+source edits require another local up. The upload can incur storage charges
+even if you later decline Terraform apply. Cloudbloc saves the returned
+registry digest in .cloudbloc/published.json and reuses it for that image
+and destination. If the registry copy was removed, remove that receipt
+and publish again. Keep the workspace private and trusted.
+
+To separate upload from infrastructure review, run
+`cloudbloc publish --project example-project` first. Render and plan never
+upload. They require a matching receipt for source projects, except for
+offline previews. The Cloud Run prerequisites below still apply.
+
+### Optional estimate and remote state
+
+The example estimates USD 0.66 per month before credits. Supply total
+billable active instance-seconds across all instances, including startup.
+The [Cloud Run request-based rates](https://cloud.google.com/run/pricing)
+used for us-central1 are USD 0.000024 per vCPU-second, 0.0000025 per
+GiB-second and 0.40 per million requests. Estimates round up to cents.
+Other regions reject usage estimates. Omit usage to disable estimates.
+An optional budget_usd blocks promotion when the estimate exceeds it.
+Actual spend can exceed this amount. Logs, networking, registry, state
+storage and other services are excluded.
+
+Before the first render, select an existing private, versioned GCS bucket
+with restricted object access. The [Terraform GCS backend](https://developer.hashicorp.com/terraform/language/backend/gcs)
+locks state under `cloudbloc/PROJECT/REGION/APP`. Use one owner per prefix.
+An empty prefix starts a new stack. Verify the intended state before apply.
+Cloudbloc refuses backend changes in an existing workspace. Back up state
+and migrate separately with Terraform before changing an established stack.
 
 ## Create a reusable project with a published image
 
@@ -109,7 +174,7 @@ It blocks replacements and deletes. Cloud usage can incur charges. The service
 uses internal ingress and a dedicated account. No public invocation grant is
 created. Test invocation from an authorized internal client. A public URL,
 identity setup for callers, DNS, managed data and automated rollback are outside
-this preview. No automated budget guard is provided.
+this preview. Usage estimates are optional and do not enforce billing limits.
 
 Back up .cloudbloc/gcp privately before upgrades, including local state and
 provider lock file. Keep one operator per directory. The CLI regenerates
