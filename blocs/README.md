@@ -1,0 +1,17 @@
+# Bloc catalog
+
+Choose the product first. Follow a target to its Terraform implementation. See [runtime boundaries](../runtimes/) and the [migration guide](../docs/catalog-migration.md).
+
+| Product | Target | Example |
+|---|---|---|
+| [agentbloc](agentbloc/) | [kubernetes](agentbloc/terraform/kubernetes/) | [examples/edge/agentbloc](../examples/edge/agentbloc/) |
+| [appbloc](appbloc/) | [kubernetes](appbloc/terraform/kubernetes/) | [examples/edge/appbloc](../examples/edge/appbloc/) |
+| [appbloc](appbloc/) | [gke](appbloc/terraform/gke/) | [examples/gcp/appbloc](../examples/gcp/appbloc/) |
+| [dropbloc](dropbloc/) | [kubernetes](dropbloc/terraform/kubernetes/) | [examples/edge/dropbloc](../examples/edge/dropbloc/) |
+| [guardbloc](guardbloc/) | [compose](guardbloc/terraform/compose/) | [examples/edge/guardbloc](../examples/edge/guardbloc/) |
+| [homebloc](homebloc/) | [compose](homebloc/terraform/compose/) | [examples/edge/homebloc](../examples/edge/homebloc/) |
+| [obsbloc](obsbloc/) | [gke](obsbloc/terraform/gke/) | [examples/gcp/obsbloc](../examples/gcp/obsbloc/) |
+| [searchbloc](searchbloc/) | [gke](searchbloc/terraform/gke/) | [examples/gcp/searchbloc](../examples/gcp/searchbloc/) |
+| [sitebloc](sitebloc/) | [gcs](sitebloc/terraform/gcs/) | [examples/gcp/sitebloc](../examples/gcp/sitebloc/) |
+| [sitebloc](sitebloc/) | [cloud-run](sitebloc/terraform/cloud-run/) | [examples/gcp/sitebloc/dynamic](../examples/gcp/sitebloc/dynamic/) |
+| [streambloc](streambloc/) | [compose](streambloc/terraform/compose/) | [examples/edge/streambloc](../examples/edge/streambloc/) |

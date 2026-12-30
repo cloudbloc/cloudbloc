@@ -1,2 +1,2 @@
 include:
-  - ../../../blocs/edge/streambloc/docker-compose.yml
+  - ../../../blocs/streambloc/terraform/compose/docker-compose.yml

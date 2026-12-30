@@ -15,7 +15,7 @@ variable "allow_write" {
   default = false
 }
 module "agentbloc" {
-  source  = "../../../blocs/edge/agentbloc"
+  source  = "../../../blocs/agentbloc/terraform/kubernetes"
   edge    = var.edge
   enabled = var.enabled
   image   = "registry.example.org/agentbloc:0.3"

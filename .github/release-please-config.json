@@ -2,51 +2,51 @@
   "include-v-in-tag": true,
   "tag-separator": "-",
   "packages": {
-    "blocs/gcp/appbloc": {
+    "blocs/appbloc/terraform/gke": {
       "release-type": "terraform-module",
       "component": "gcp-appbloc"
     },
-    "blocs/gcp/obsbloc": {
+    "blocs/obsbloc": {
       "release-type": "terraform-module",
       "component": "gcp-obsbloc"
     },
-    "blocs/gcp/searchbloc": {
+    "blocs/searchbloc": {
       "release-type": "terraform-module",
       "component": "gcp-searchbloc"
     },
-    "blocs/gcp/sitebloc": {
+    "blocs/sitebloc": {
       "release-type": "terraform-module",
       "component": "gcp-sitebloc"
     },
-    "blocs/edge/dropbloc": {
+    "blocs/dropbloc": {
       "release-type": "terraform-module",
       "component": "edge-dropbloc"
     },
-    "blocs/edge/appbloc": {
+    "blocs/appbloc/terraform/kubernetes": {
       "release-type": "terraform-module",
       "component": "edge-appbloc"
     },
-    "blocs/edge/streambloc": {
+    "blocs/streambloc": {
       "release-type": "terraform-module",
       "component": "edge-streambloc"
     },
-    "blocs/edge/guardbloc": {
+    "blocs/guardbloc": {
       "release-type": "terraform-module",
       "component": "edge-guardbloc"
     },
-    "modules/cloudarmor": {
+    "modules/gcp/cloudarmor": {
       "release-type": "terraform-module",
       "component": "cloudarmor"
     },
-    "modules/gke": {
+    "modules/gcp/gke": {
       "release-type": "terraform-module",
       "component": "gke"
     },
-    "blocs/edge/homebloc": {
+    "blocs/homebloc": {
       "release-type": "terraform-module",
       "component": "edge-homebloc"
     },
-    "blocs/edge/agentbloc": {
+    "blocs/agentbloc": {
       "release-type": "terraform-module",
       "component": "edge-agentbloc"
     }

@@ -13,7 +13,7 @@ source = "github.com/cloudbloc/cloudbloc//blocs/edge/streambloc?ref=edge-streamb
 For local development, switch the source to:
 
 ```hcl
-source = "../../../blocs/edge/streambloc"
+source = "../../../blocs/streambloc/terraform/compose"
 ```
 
 ## What Terraform Does

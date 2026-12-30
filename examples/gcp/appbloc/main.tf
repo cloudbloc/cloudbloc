@@ -5,7 +5,7 @@ locals {
 
 module "appbloc" {
   source = "github.com/cloudbloc/cloudbloc//blocs/gcp/appbloc?ref=gcp-appbloc-v0.4.3"
-  # source         = "../../../blocs/gcp/appbloc"
+  # source         = "../../../blocs/appbloc/terraform/gke"
   namespace = var.app_namespace
   app_name  = "cloudbloc-webapp-${var.environment}"
 

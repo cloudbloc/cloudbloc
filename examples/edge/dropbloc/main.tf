@@ -1,6 +1,6 @@
 module "dropbloc" {
   # source = "github.com/cloudbloc/cloudbloc//blocs/edge/dropbloc?ref=edge-dropbloc-v0.2.0"
-  source = "../../../blocs/edge/dropbloc"
+  source = "../../../blocs/dropbloc/terraform/kubernetes"
 
   namespace      = "dropbloc"
   node_ip        = "10.0.0.187" # LAN IP

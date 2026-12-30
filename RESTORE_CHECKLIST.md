@@ -6,11 +6,11 @@ Use the example values below only as placeholders. Review your own backend, netw
 
 ### Shared GCP Foundation
 
-- `foundation/gcp/networks`
+- `foundations/gcp/networks`
   - Creates the shared Cloud Armor policy through `modules/gcp/cloudarmor`.
   - Uses GCS remote state bucket `your-unique-state-bucket` with prefix `foundation/networks`.
 
-- `foundation/gcp/clusters`
+- `foundations/gcp/clusters`
   - Creates a GKE cluster named `cloudbloc-gke-${environment}` through `modules/gcp/gke`.
   - Current foundation stack sets `enable_autopilot = true`.
   - Enables VPC-native networking and Workload Identity.
@@ -18,14 +18,14 @@ Use the example values below only as placeholders. Review your own backend, netw
 
 ### GCP Blocs
 
-- `blocs/gcp/appbloc`
+- `blocs/appbloc/terraform/gke`
   - Kubernetes namespace, Deployment, Service, optional static HTML ConfigMap.
   - GKE `ManagedCertificate`, `FrontendConfig`, GCE Ingress.
   - Global static IP.
   - Cloud DNS managed zone when `create_dns_zone = true`, or DNS records in an existing zone when false.
   - Optional Cloud Armor policy annotation on the Ingress.
 
-- `blocs/gcp/obsbloc`
+- `blocs/obsbloc/terraform/gke`
   - Kubernetes namespace.
   - Grafana Deployment, Service, ConfigMaps for `grafana.ini`, datasource, dashboard provider, dashboards.
   - Prometheus ServiceAccount, RBAC, ConfigMaps, PVC, Deployment, Service.
@@ -35,7 +35,7 @@ Use the example values below only as placeholders. Review your own backend, netw
   - Cloud DNS A records for ObsBloc and, when enabled, SearchBloc hostnames.
   - Optional Cloud Armor policy annotation on the Ingress.
 
-- `blocs/gcp/searchbloc`
+- `blocs/searchbloc/terraform/gke`
   - Meilisearch/Nginx Kubernetes Deployment, Service, PVC, ConfigMaps, Secret.
   - GCS backup bucket with versioning, retention, and lifecycle policy.
   - GCP service account for backups.
@@ -43,18 +43,18 @@ Use the example values below only as placeholders. Review your own backend, netw
   - Kubernetes ServiceAccount for backup jobs.
   - Daily Kubernetes CronJob that syncs Meilisearch data to GCS.
 
-- `blocs/gcp/sitebloc`
+- `blocs/sitebloc/terraform/gcs`
   - GCS bucket configured for static website hosting.
   - Public `roles/storage.objectViewer` bucket IAM binding.
 
 ### Edge / Tiny Blocs
 
-- `blocs/edge/appbloc`
+- `blocs/appbloc/terraform/kubernetes`
   - Kubernetes namespace, Deployment, NodePort Service, optional static HTML ConfigMap.
   - Optional worker CronJob with optional hostPath mounts.
   - Optional in-cluster `cloudflared` Secret, ConfigMap, and Deployment.
 
-- `blocs/edge/dropbloc`
+- `blocs/dropbloc/terraform/kubernetes`
   - Kubernetes namespace.
   - Local no-provisioner StorageClass.
   - Static hostPath PersistentVolume and bound PVC.
@@ -101,10 +101,10 @@ Use the example values below only as placeholders. Review your own backend, netw
   - `master_key` for `examples/gcp/searchbloc`.
 - Sensitive Terraform inputs:
   - `examples/gcp/searchbloc`: `master_key`.
-  - `blocs/gcp/searchbloc`: `master_key`.
-  - `blocs/edge/dropbloc`: `admin_password`.
-  - `blocs/edge/appbloc`: `cloudflared_credentials_json`.
-  - `blocs/edge/dropbloc`: `cloudflared_credentials_file`.
+  - `blocs/searchbloc/terraform/gke`: `master_key`.
+  - `blocs/dropbloc/terraform/kubernetes`: `admin_password`.
+  - `blocs/appbloc/terraform/kubernetes`: `cloudflared_credentials_json`.
+  - `blocs/dropbloc/terraform/kubernetes`: `cloudflared_credentials_file`.
 - Missing local credential files:
   - `examples/edge/appbloc/credentials.json`.
   - `examples/edge/dropbloc/credentials.json`.
@@ -120,7 +120,7 @@ Use the example values below only as placeholders. Review your own backend, netw
   - `examples/edge/appbloc/static/index.html`.
   - `examples/gcp/obsbloc/dashboards/k8s-overview.json`.
   - `examples/gcp/obsbloc/dashboards/prometheus-internals.json`.
-  - `blocs/gcp/searchbloc/ui/index.html`.
+  - `blocs/searchbloc/terraform/gke/ui/index.html`.
   - These are committed, but any customized production versions outside the repo would need to be restored separately.
 - No `.env` files are committed, and no shell scripts were found to recreate local environment variables.
 
@@ -230,7 +230,7 @@ curl http://192.0.2.10:30080
 ### Optional GCP Rebuild Order
 
 ```bash
-cd foundation/gcp/networks
+cd foundations/gcp/networks
 terraform init -backend-config=backend/prd.conf
 terraform plan -var-file=prd.tfvars
 terraform apply -var-file=prd.tfvars

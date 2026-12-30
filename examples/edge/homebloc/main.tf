@@ -1,5 +1,5 @@
 module "homebloc" {
-  source = "../../../blocs/edge/homebloc"
+  source = "../../../blocs/homebloc/terraform/compose"
 
   host                 = var.host
   ssh_user             = var.ssh_user

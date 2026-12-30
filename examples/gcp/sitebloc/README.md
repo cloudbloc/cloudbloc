@@ -9,7 +9,7 @@ Important
 To switch to a local module during development:
 ```hcl
 # Use the local module instead of the GitHub URL
-# source = "../../../blocs/gcp/sitebloc"
+# source = "../../../blocs/sitebloc/terraform/gcs"
 # or for edge:
 # source = "../../../blocs/edge/sitebloc"
 ```
