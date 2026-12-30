@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""Deploy one digest-pinned HTTP service on Docker or private Cloud Run."""
+
+import argparse
+import os
+import subprocess
+import sys
+
+import cloud_run
+import local
+import project
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="action", required=True)
+    init = commands.add_parser("init", help="Create cloudbloc.json")
+    targets = init.add_mutually_exclusive_group(required=True)
+    targets.add_argument("--local", action="store_true")
+    targets.add_argument("--gcp", action="store_true")
+    add = commands.add_parser("add", help="Register a workload")
+    add.add_argument("product", choices=["appbloc"])
+    add.add_argument("--name", default="demo")
+    image = add.add_mutually_exclusive_group(required=True)
+    image.add_argument("--image", help="Container image pinned by digest")
+    image.add_argument("--demo", action="store_true", help="Use a pinned Nginx sample")
+    add.add_argument("--port", type=int, default=None)
+    add.add_argument("--health", default="/")
+    deployments = [commands.add_parser(name) for name in ("render", "plan", "up", "down")]
+    for command in [init, *deployments]:
+        command.add_argument("--project", help="GCP project ID, also selects Cloud Run")
+        command.add_argument("--region", default="us-central1")
+        command.add_argument("--enable-apis", action="store_true", help="Own Run and IAM API activation")
+        if command is not init:
+            command.add_argument("--local-port", type=int, default=8080)
+    args = parser.parse_args()
+    if args.action == "add":
+        if args.demo and args.port not in (None, 80):
+            parser.error("The demo listens on port 80.")
+        image = project.DEMO if args.demo else args.image
+        port = 80 if args.demo else (8080 if args.port is None else args.port)
+        project.add(project.Workload(args.name, image, port, args.health))
+        return
+    if (args.enable_apis or args.region != "us-central1") and not args.project:
+        parser.error("Set region and API ownership together with --project")
+    cloud = project.cloud_settings(args.project, args.region, args.enable_apis) if args.project else None
+    if args.action == "init":
+        if args.gcp != bool(cloud):
+            parser.error("Use --gcp with --project or --local without it.")
+        project.initialize(cloud)
+        return
+    config, default = project.settings()
+    if "appbloc" not in config:
+        parser.error("Run cloudbloc add appbloc --image IMAGE first.")
+    app = project.Workload(**config["appbloc"])
+    if cloud or default:
+        cloud_run.run(args.action, app, cloud or default)
+    else:
+        local.run("plan" if args.action == "render" else args.action, app, args.local_port)
+
+
+if __name__ == "__main__":
+    os.umask(0o077)
+    try:
+        main()
+    except (OSError, ValueError, TypeError, KeyError, RuntimeError, EOFError, subprocess.CalledProcessError) as exc:
+        sys.exit(f"cloudbloc: {exc}")

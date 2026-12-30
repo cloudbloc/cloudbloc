@@ -17,3 +17,12 @@ jobs:
           export TF_PLUGIN_CACHE_DIR="$RUNNER_TEMP/providers"
           mkdir -p "$TF_PLUGIN_CACHE_DIR"
           bash tests/catalog.sh
+          python3 -m unittest discover -s cli
+          work=$(mktemp -d)
+          export PATH="$PWD/cli:$PATH"
+          cd "$work"
+          cloudbloc init --local
+          cloudbloc add appbloc --demo
+          cloudbloc render --project example-project
+          terraform -chdir=.cloudbloc/gcp init -backend=false -input=false
+          terraform -chdir=.cloudbloc/gcp validate

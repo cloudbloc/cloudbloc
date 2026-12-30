@@ -16,6 +16,10 @@
       "legacy": "blocs/gcp/appbloc",
       "example": "examples/gcp/appbloc",
       "release": "blocs/appbloc/terraform/gke"
+    },
+    "cloud-run": {
+      "example": "examples/gcp/appbloc/cloud-run",
+      "release": "blocs/appbloc/terraform/cloud-run"
     }
   },
   "dropbloc": {

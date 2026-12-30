@@ -1,0 +1,68 @@
+"""One stateless HTTP workload shared by local Docker and Cloud Run."""
+
+import json
+import re
+from dataclasses import asdict, dataclass
+from pathlib import Path
+
+CONFIG = Path("cloudbloc.json")
+WORK = Path(".cloudbloc")
+ROOT = Path(__file__).resolve().parents[1]
+DEMO = "docker.io/library/nginx@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce"
+IMAGE = r"[a-z0-9][a-z0-9./_-]*@sha256:[a-f0-9]{64}"
+
+
+@dataclass(frozen=True)
+class Workload:
+    app_name: str
+    image: str
+    container_port: int
+    health_path: str = "/"
+
+    def __post_init__(self) -> None:
+        if not re.fullmatch(r"[a-z][a-z0-9-]{0,24}[a-z0-9]", self.app_name):
+            raise ValueError("Use a lowercase application name of 2–26 characters.")
+        if not re.fullmatch(IMAGE, self.image):
+            raise ValueError("Use an image pinned by digest, like nginx@sha256:…")
+        if type(self.container_port) is not int or not 1 <= self.container_port <= 65535:
+            raise ValueError("Container port must be an integer from 1 to 65535.")
+        if not re.fullmatch(r"/[A-Za-z0-9_./-]*", self.health_path):
+            raise ValueError("Use a health path like /healthz.")
+
+
+def cloud_settings(project: str, region: str, enable_apis: bool) -> dict:
+    if type(enable_apis) is not bool:
+        raise ValueError("Expected a boolean for API management.")
+    if not re.fullmatch(r"[a-z][a-z0-9-]{4,28}[a-z0-9]", project):
+        raise ValueError("Provide a GCP project ID with --project.")
+    if not re.fullmatch(r"[a-z]+-[a-z]+[0-9]+", region):
+        raise ValueError("Provide a GCP region like us-central1.")
+    return dict(project_id=project, region=region, manage_project_services=enable_apis)
+
+
+def initialize(cloud: dict | None) -> None:
+    with CONFIG.open("x") as config:
+        json.dump({"gcp": cloud}, config, indent=2)
+        config.write("\n")
+
+
+def settings() -> tuple[dict, dict | None]:
+    data = json.loads(CONFIG.read_text())
+    cloud = data["gcp"]
+    if cloud is not None:
+        cloud = cloud_settings(cloud["project_id"], cloud["region"], cloud["manage_project_services"])
+    return data, cloud
+
+
+def add(app: Workload) -> None:
+    data, _ = settings()
+    if "appbloc" in data:
+        raise ValueError("Already configured. Edit cloudbloc.json to update the image.")
+    data["appbloc"] = asdict(app)
+    CONFIG.write_text(json.dumps(data, indent=2) + "\n")
+
+
+def workspace() -> Path:
+    WORK.mkdir(mode=0o700, exist_ok=True)
+    (WORK / ".gitignore").write_text("*\n")
+    return WORK

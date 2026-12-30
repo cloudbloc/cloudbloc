@@ -7,6 +7,7 @@ Choose the product first. Follow a target to its Terraform implementation. See [
 | [agentbloc](agentbloc/) | [kubernetes](agentbloc/terraform/kubernetes/) | [examples/edge/agentbloc](../examples/edge/agentbloc/) |
 | [appbloc](appbloc/) | [kubernetes](appbloc/terraform/kubernetes/) | [examples/edge/appbloc](../examples/edge/appbloc/) |
 | [appbloc](appbloc/) | [gke](appbloc/terraform/gke/) | [examples/gcp/appbloc](../examples/gcp/appbloc/) |
+| [appbloc](appbloc/) | [cloud-run](appbloc/terraform/cloud-run/) | [examples/gcp/appbloc/cloud-run](../examples/gcp/appbloc/cloud-run/) |
 | [dropbloc](dropbloc/) | [kubernetes](dropbloc/terraform/kubernetes/) | [examples/edge/dropbloc](../examples/edge/dropbloc/) |
 | [guardbloc](guardbloc/) | [compose](guardbloc/terraform/compose/) | [examples/edge/guardbloc](../examples/edge/guardbloc/) |
 | [homebloc](homebloc/) | [compose](homebloc/terraform/compose/) | [examples/edge/homebloc](../examples/edge/homebloc/) |

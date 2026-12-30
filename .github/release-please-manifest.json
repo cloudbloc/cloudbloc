@@ -10,5 +10,6 @@
   "blocs/streambloc": "0.1.1",
   "blocs/guardbloc": "0.2.1",
   "blocs/homebloc": "0.1.1",
-  "blocs/agentbloc": "0.0.0"
+  "blocs/agentbloc": "0.0.0",
+  "blocs/appbloc/terraform/cloud-run": "0.0.0"
 }

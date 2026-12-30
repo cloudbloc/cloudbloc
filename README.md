@@ -5,6 +5,8 @@
 
 # Cloudbloc — Cloud Building Blocks
 
+[Try the Appbloc CLI](cli/) to run a local HTTP service and render private Cloud Run infrastructure from the same image.
+
 ## ⚡ SaaS-as-Code
 **One Terraform module (bloc) = One SaaS replacement.**
 
