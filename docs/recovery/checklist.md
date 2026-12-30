@@ -1,5 +1,7 @@
 # Restore Checklist
 
+> Before using these reference steps, [prepare private inputs](../catalog-migration.md#private-deployment-inputs). Use the deployed module revision and review the plan before changing anything.
+
 Use the example values below only as placeholders. Review your own backend, network and credentials before recovery.
 
 ## 1. What Terraform Manages

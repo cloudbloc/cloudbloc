@@ -1,5 +1,7 @@
 # DropBloc Restore Requirements
 
+> Before using these reference steps, [prepare private inputs](../catalog-migration.md#private-deployment-inputs). Use the deployed module revision and review the plan before changing anything.
+
 Use these examples to plan recovery. Substitute your own network, state bucket, tunnel, storage and DNS settings. Verify the deployed configuration before applying changes.
 
 ## Terraform Entry Point

@@ -52,7 +52,7 @@ Do not put StreamBloc media directly inside `/mnt/dropbloc/nextcloud-data`.
 Make sure you can SSH to the Tiny first:
 
 ```bash
-ssh yprk@10.0.0.187
+ssh operator@192.0.2.10
 ```
 
 Then deploy:
@@ -81,12 +81,12 @@ The SSH user must be able to run `sudo` without an interactive password prompt, 
 Open services on LAN or through the Tiny Tailscale IP:
 
 ```text
-Jellyfin:    http://10.0.0.187:8096 or http://<tiny-tailscale-ip>:8096
-Sonarr:      http://10.0.0.187:8989 or http://<tiny-tailscale-ip>:8989
-Radarr:      http://10.0.0.187:7878 or http://<tiny-tailscale-ip>:7878
-Prowlarr:    http://10.0.0.187:9696 or http://<tiny-tailscale-ip>:9696
-Bazarr:      http://10.0.0.187:6767 or http://<tiny-tailscale-ip>:6767
-qBittorrent: http://10.0.0.187:8080 or http://<tiny-tailscale-ip>:8080
+Jellyfin:    http://192.0.2.10:8096 or http://<tiny-tailscale-ip>:8096
+Sonarr:      http://192.0.2.10:8989 or http://<tiny-tailscale-ip>:8989
+Radarr:      http://192.0.2.10:7878 or http://<tiny-tailscale-ip>:7878
+Prowlarr:    http://192.0.2.10:9696 or http://<tiny-tailscale-ip>:9696
+Bazarr:      http://192.0.2.10:6767 or http://<tiny-tailscale-ip>:6767
+qBittorrent: http://192.0.2.10:8080 or http://<tiny-tailscale-ip>:8080
 ```
 
 Do not expose these services directly to the public internet.

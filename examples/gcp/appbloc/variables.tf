@@ -1,7 +1,6 @@
 variable "project_id" {
   description = "The GCP project ID"
   type        = string
-  default     = "potent-thought-470914-t1"
 }
 
 variable "region" {
@@ -59,7 +58,7 @@ variable "app_replicas" {
 
 variable "domains" {
   type    = list(string)
-  default = ["cloudbloc.io", "www.cloudbloc.io"]
+  default = ["example.org", "www.example.org"]
 }
 
 variable "html_path" {

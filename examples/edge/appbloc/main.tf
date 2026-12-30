@@ -22,10 +22,9 @@ module "appbloc" {
 
   node_port = var.node_port
 
-  # NEW: tunnel for this app only
   enable_cloudflared           = true
-  cloudflared_tunnel_id        = "109c1cc5-0788-4761-bbe6-06cfd05c769f"
-  cloudflared_hostname         = "cloudbloc.io"
+  cloudflared_tunnel_id        = var.tunnel_id
+  cloudflared_hostname         = var.tunnel_hostname
   cloudflared_credentials_json = file(var.tunnel_credentials_file)
 
 }

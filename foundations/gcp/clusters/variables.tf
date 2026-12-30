@@ -1,7 +1,6 @@
 variable "project_id" {
   description = "The GCP project ID"
   type        = string
-  default     = "potent-thought-470914-t1"
 }
 
 variable "region" {

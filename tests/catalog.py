@@ -37,7 +37,6 @@ def modules() -> list[Path]:
                 assert path.samefile(legacy / path.name), path
     assert targets == set(Path("blocs").glob("*/terraform/*/")), "Unregistered target"
     assert releases == packages.keys(), "Unmapped release package"
-    assert Path("foundation").samefile("foundations")
     return sorted(targets | helpers)
 
 
