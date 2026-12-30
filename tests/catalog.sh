@@ -4,7 +4,8 @@ cd "$(dirname "$0")/.."
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 python3 tests/catalog.py > "$work/modules"
-terraform fmt -check -recursive blocs
+python3 tests/terraform_layout.py
+terraform fmt -check -recursive
 while read -r module; do
   echo "Checking $module"
   target="$work/${module//\//_}"

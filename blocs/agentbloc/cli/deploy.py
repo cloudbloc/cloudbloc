@@ -18,7 +18,9 @@ def terraform(*args: str, capture=False) -> bytes:
 
 def configure(config: dict, base: str, images: dict[str, str]) -> None:
     STATE.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(ROOT / "main.tf", STATE / "main.tf")
+    module = ROOT / "terraform/kubernetes"
+    for source in module.glob("*.tf"):
+        shutil.copyfile(source, STATE / source.name)
     variables = {key: config[key] for key in ("edge", "namespace", "connector_image", "enabled")}
     references = config.get("adapter_secrets", {})
     if set(references) - images.keys():

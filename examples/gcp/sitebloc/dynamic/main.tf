@@ -1,11 +1,3 @@
-variable "project_id" { type = string }
-variable "image" {
-  type    = string
-  default = ""
-}
-
-provider "google" { project = var.project_id }
-
 module "site" {
   source     = "../../../../blocs/sitebloc/terraform/cloud-run"
   project_id = var.project_id
@@ -13,5 +5,3 @@ module "site" {
   name       = "example-dynamic"
   image      = var.image
 }
-
-output "site" { value = module.site }
