@@ -11,7 +11,10 @@ locals {
 
 resource "kubernetes_namespace_v1" "this" {
   metadata {
-    name = var.namespace
+    # Match the empty maps returned by the Kubernetes provider on refresh.
+    name        = var.namespace
+    annotations = {}
+    labels      = {}
   }
 }
 
