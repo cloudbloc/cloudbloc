@@ -21,7 +21,7 @@ variable "app_name" {
 variable "image" {
   description = "Container image (e.g., nginx:stable)"
   type        = string
-  default     = "nginx:stable"
+  default     = "nginx:stable@sha256:3365b0811db5367912f2591c660ec6b4ec3795f3a9e02f675104d1bd25bbb652"
 }
 
 variable "container_port" {
@@ -225,4 +225,11 @@ variable "worker_security_context" {
     fsGroup    = optional(number)
   })
   default = null
+}
+
+variable "cloudflared_image" {
+  nullable    = false
+  type        = string
+  description = "Container image for cloudflare/cloudflared. Preserve the current reference during upgrades."
+  default     = "cloudflare/cloudflared:latest@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4"
 }

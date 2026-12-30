@@ -1,4 +1,5 @@
 locals {
+  web_labels = merge({ app = var.app_name }, var.labels)
   # Trigger a rollout when the environment changes.
   env_checksum = sha256(jsonencode(var.env))
 }
@@ -20,7 +21,7 @@ resource "kubernetes_deployment_v1" "app" {
   metadata {
     name      = var.app_name
     namespace = local.namespace_name
-    labels    = merge({ app = var.app_name }, var.labels)
+    labels    = local.web_labels
   }
 
   spec {
@@ -34,7 +35,7 @@ resource "kubernetes_deployment_v1" "app" {
 
     template {
       metadata {
-        labels = merge({ app = var.app_name }, var.labels)
+        labels = local.web_labels
         annotations = {
           "cloudbloc.io/env-checksum" = local.env_checksum
         }

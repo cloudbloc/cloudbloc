@@ -1,4 +1,5 @@
 locals {
+  worker_labels = merge({ app = "${var.app_name}-worker" }, var.labels)
   # If worker_env is empty, inherit env from web container
   worker_env = length(var.worker_env) > 0 ? var.worker_env : var.env
 }
@@ -9,7 +10,7 @@ resource "kubernetes_cron_job_v1" "worker" {
   metadata {
     name      = "${var.app_name}-worker"
     namespace = local.namespace_name
-    labels    = merge({ app = "${var.app_name}-worker" }, var.labels)
+    labels    = local.worker_labels
   }
 
   spec {
@@ -20,7 +21,7 @@ resource "kubernetes_cron_job_v1" "worker" {
 
     job_template {
       metadata {
-        labels = merge({ app = "${var.app_name}-worker" }, var.labels)
+        labels = local.worker_labels
       }
 
       spec {
@@ -28,7 +29,7 @@ resource "kubernetes_cron_job_v1" "worker" {
 
         template {
           metadata {
-            labels = merge({ app = "${var.app_name}-worker" }, var.labels)
+            labels = local.worker_labels
           }
 
           spec {

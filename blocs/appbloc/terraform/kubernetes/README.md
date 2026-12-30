@@ -396,3 +396,7 @@ It is the foundation for:
 * automation apps
 
 Anything you can containerize → Appbloc can expose it globally.
+
+## Image updates
+
+See the [image inputs and upgrade steps](../../../../docs/catalog-migration.md#kubernetes-image-defaults) before changing a deployed image.

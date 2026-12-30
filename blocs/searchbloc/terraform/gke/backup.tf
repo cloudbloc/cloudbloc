@@ -31,7 +31,7 @@ resource "kubernetes_cron_job_v1" "meili_backup" {
 
             container {
               name    = "backup"
-              image   = "gcr.io/google.com/cloudsdktool/google-cloud-cli:latest"
+              image   = var.backup_image
               command = ["bash", "-lc"]
               args = [
                 "gsutil -m rsync -r /meili_data ${local.backup_bucket_uri}/meili/$(date +%F)/"

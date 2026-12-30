@@ -278,3 +278,7 @@ nextcloud_public_url = dropbloc.example.com
 * NVMe performs amazingly
 * HostPath → fastest possible I/O
 * Local-only deployment avoids cloud storage costs entirely
+
+## Image updates
+
+See the [image inputs and upgrade steps](../../../../docs/catalog-migration.md#kubernetes-image-defaults) before changing a deployed image.

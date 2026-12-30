@@ -38,7 +38,7 @@ resource "kubernetes_deployment" "meili" {
         # prepare a clean, owned directory per data_rev (sidestep old files)
         init_container {
           name  = "prepare-data"
-          image = "busybox:1.36"
+          image = var.busybox_image
           command = [
             "sh",
             "-c"
@@ -55,7 +55,7 @@ resource "kubernetes_deployment" "meili" {
         # Render UI: inject PUBLIC_SEARCH_KEY into index.html
         init_container {
           name  = "render-ui"
-          image = "busybox:1.36"
+          image = var.busybox_image
 
           command = [
             "sh",
@@ -153,7 +153,7 @@ resource "kubernetes_deployment" "meili" {
         # Nginx UI + reverse proxy
         container {
           name  = "ui"
-          image = "nginx:1.27-alpine"
+          image = var.nginx_image
 
           resources {
             requests = {

@@ -34,3 +34,9 @@ variable "scan_paths" {
     error_message = "Use account/files/folder paths without shell syntax or parent traversal."
   }
 }
+
+variable "cloudflared_image" {
+  type        = string
+  description = "Override the module connector image during upgrades."
+  default     = null
+}

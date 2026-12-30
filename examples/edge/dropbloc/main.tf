@@ -18,6 +18,7 @@ module "dropbloc" {
 
   service_node_port = 30080
 
+  cloudflared_image            = var.cloudflared_image
   enable_cloudflared           = true
   cloudflared_credentials_file = abspath("${path.module}/credentials.json")
   cloudflared_tunnel_id        = var.tunnel_id

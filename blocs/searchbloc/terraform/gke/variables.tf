@@ -24,7 +24,7 @@ variable "replicas" {
 variable "image" {
   description = "Meilisearch container image."
   type        = string
-  default     = "getmeili/meilisearch:v1.11.1"
+  default     = "getmeili/meilisearch:v1.11.1@sha256:2ab0c8bdf58b7305e48af7372c47d5638d51dc1bb3a59c8e2b07eca6fe7176e9"
 }
 
 variable "storage_size" {
@@ -90,4 +90,22 @@ variable "backup_bucket_name" {
 variable "backup_bucket_location" {
   type    = string
   default = "US" # or "NORTHAMERICA-NORTHEAST1" for Toronto region, etc.
+}
+
+variable "busybox_image" {
+  type        = string
+  description = "Container image for busybox. Preserve the current reference during upgrades."
+  default     = "busybox:1.36@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662"
+}
+
+variable "nginx_image" {
+  type        = string
+  description = "Container image for nginx. Preserve the current reference during upgrades."
+  default     = "nginx:1.27-alpine@sha256:65645c7bb6a0661892a8b03b89d0743208a18dd2f3f17a54ef4b76fb8e2f2a10"
+}
+
+variable "backup_image" {
+  type        = string
+  description = "Container image for gcr.io/google.com/cloudsdktool/google-cloud-cli. Preserve the current reference during upgrades."
+  default     = "gcr.io/google.com/cloudsdktool/google-cloud-cli:latest@sha256:b70178d4dcebde00d0036890205b902ec6b6623f5c42dba4de592e2a36e979be"
 }

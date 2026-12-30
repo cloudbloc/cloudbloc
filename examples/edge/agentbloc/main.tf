@@ -2,10 +2,10 @@ module "agentbloc" {
   source  = "../../../blocs/agentbloc/terraform/kubernetes"
   edge    = var.edge
   enabled = var.enabled
-  image   = "registry.example.org/agentbloc:0.3"
+  image   = var.agentbloc_image
   adapters = {
     files = {
-      image      = "registry.example.org/agentbloc:0.3"
+      image      = var.agentbloc_image
       secret_ref = "agentbloc-files"
       env        = { ALLOW_WRITE = tostring(var.allow_write), DAV_SERVER = "nextcloud.example.svc.cluster.local" }
     }

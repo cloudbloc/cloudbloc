@@ -120,8 +120,8 @@ variable "nextcloud_image_repository" {
 
 variable "nextcloud_image_tag" {
   type        = string
-  description = "Tag for the Nextcloud container image (defaults to the Helm chart's appVersion + flavor)."
-  default     = "32.0.15-apache"
+  description = "Nextcloud tag and digest. Preserve the installed version when upgrading the module."
+  default     = "32.0.15-apache@sha256:cdb59160fc9a7f78d08decb16df8c59515ffbaa9e3f502a6d5a14b3f4c1b9291"
 }
 
 variable "nextcloud_cron_schedule" {
@@ -134,4 +134,11 @@ variable "nextcloud_files_scan_paths" {
   description = "Optional list of Nextcloud data paths to rescan after cron.php completes."
   type        = list(string)
   default     = []
+}
+
+variable "cloudflared_image" {
+  nullable    = false
+  type        = string
+  description = "Container image for cloudflare/cloudflared. Preserve the current reference during upgrades."
+  default     = "cloudflare/cloudflared:latest@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4"
 }

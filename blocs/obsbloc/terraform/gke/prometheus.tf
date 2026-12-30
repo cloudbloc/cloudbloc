@@ -172,7 +172,7 @@ resource "kubernetes_deployment" "prometheus" {
 
         init_container {
           name    = "fix-perms"
-          image   = "busybox:1.36"
+          image   = var.busybox_image
           command = ["sh", "-c", "chown -R 65534:65534 /prometheus && chmod -R g+rwX /prometheus"]
           security_context {
             run_as_user = 0

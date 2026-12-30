@@ -110,7 +110,7 @@ curl -I https://cloudbloc.io
 | --------------------------- | ------------ | ---------------: | --------------------------------------------------------------------------- |
 | `namespace`                 | string       |                — | Target Kubernetes namespace.                                                |
 | `app_name`                  | string       |                — | Base name for Deployment/Service/Ingress.                                   |
-| `image`                     | string       | `"nginx:stable"` | Container image.                                                            |
+| `image`                     | string       | digest-pinned Nginx | Container image.                                                            |
 | `container_port`            | number       |                — | Port exposed by the container.                                              |
 | `replicas`                  | number       |              `2` | Desired replicas.                                                           |
 | `labels`                    | map(string)  |             `{}` | Extra labels for resources.                                                 |
@@ -159,3 +159,7 @@ curl -I https://cloudbloc.io
   ```hcl
   depends_on = [kubernetes_manifest.frontend_config]
   ```
+
+## Image updates
+
+See the [image inputs and upgrade steps](../../../../docs/catalog-migration.md#kubernetes-image-defaults) before changing a deployed image.
