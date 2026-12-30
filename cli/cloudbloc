@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deploy one digest-pinned HTTP service on Docker or private Cloud Run."""
+"""Run an HTTP app from local source or a pinned image. Cloud Run requires a published digest."""
 
 import argparse
 import os
@@ -10,6 +10,7 @@ import cloud_run
 import doctor
 import local
 import project
+import source_build
 
 
 def main() -> None:
@@ -23,13 +24,13 @@ def main() -> None:
     mode.add_argument("--dry-run", action="store_true")
     mode.add_argument("--stop", action="store_true")
     init = commands.add_parser("init", help="Create cloudbloc.json")
-    targets = init.add_mutually_exclusive_group(required=True)
+    targets = init.add_mutually_exclusive_group()
     targets.add_argument("--local", action="store_true")
     targets.add_argument("--gcp", action="store_true")
     add = commands.add_parser("add", help="Register a workload")
     add.add_argument("product", choices=["appbloc"])
-    add.add_argument("--name", default="demo")
-    image = add.add_mutually_exclusive_group(required=True)
+    add.add_argument("--name")
+    image = add.add_mutually_exclusive_group()
     image.add_argument("--image", help="Container image pinned by digest")
     image.add_argument("--demo", action="store_true", help="Use a pinned Nginx sample")
     add.add_argument("--port", type=int, default=None)
@@ -59,11 +60,16 @@ def main() -> None:
         local.run("down" if args.stop else "up", app, args.port, demo=True)
         return
     if args.action == "add":
+        if not args.demo and args.image is None:
+            app = source_build.detect(args.name, args.port, args.health)
+            project.add(app)
+            print(f"Using Dockerfile for {app.app_name} on port {app.container_port}, health {app.health_path}")
+            return
         if args.demo and args.port not in (None, 80):
             parser.error("The demo listens on port 80.")
         image = project.DEMO if args.demo else args.image
         port = 80 if args.demo else (8080 if args.port is None else args.port)
-        project.add(project.Workload(args.name, image, port, args.health))
+        project.add(project.Workload(args.name or "demo", image, port, args.health))
         return
     if (args.enable_apis or args.region != "us-central1") and not args.project:
         parser.error("Set region and API ownership together with --project")
@@ -75,8 +81,15 @@ def main() -> None:
         return
     config, default = project.settings()
     if "appbloc" not in config:
-        parser.error("Run cloudbloc add appbloc --image IMAGE first.")
-    app = project.Workload(**config["appbloc"])
+        parser.error("Run cloudbloc add appbloc first.")
+    spec = config["appbloc"]
+    if "dockerfile" in spec:
+        app = project.SourceApp(**spec)
+        if cloud or default:
+            parser.error("Source builds are local. Publish the image and configure its registry digest first.")
+        source_build.run(args.action, app, args.local_port)
+        return
+    app = project.Workload(**spec)
     if cloud or default:
         if args.action == "plan" and args.offline:
             print(cloud_run.preview(app, cloud or default))

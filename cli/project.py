@@ -20,14 +20,31 @@ class Workload:
     health_path: str = "/"
 
     def __post_init__(self) -> None:
-        if not re.fullmatch(r"[a-z][a-z0-9-]{0,24}[a-z0-9]", self.app_name):
-            raise ValueError("Use a lowercase application name of 2–26 characters.")
+        validate_http(self.app_name, self.container_port, self.health_path)
         if not re.fullmatch(IMAGE, self.image):
             raise ValueError("Use an image pinned by digest, like nginx@sha256:…")
-        if type(self.container_port) is not int or not 1 <= self.container_port <= 65535:
-            raise ValueError("Container port must be an integer from 1 to 65535.")
-        if not re.fullmatch(r"/[A-Za-z0-9_./-]*", self.health_path):
-            raise ValueError("Use a health path like /healthz.")
+
+
+@dataclass(frozen=True)
+class SourceApp:
+    app_name: str
+    container_port: int
+    health_path: str
+    dockerfile: str
+
+    def __post_init__(self) -> None:
+        validate_http(self.app_name, self.container_port, self.health_path)
+        if self.dockerfile != "Dockerfile":
+            raise ValueError("Only the project root Dockerfile is supported.")
+
+
+def validate_http(app_name: str, container_port: int, health_path: str) -> None:
+    if not re.fullmatch(r"[a-z][a-z0-9-]{0,24}[a-z0-9]", app_name):
+        raise ValueError("Use a lowercase application name of 2–26 characters.")
+    if type(container_port) is not int or not 1 <= container_port <= 65535:
+        raise ValueError("Container port must be an integer from 1 to 65535.")
+    if not re.fullmatch(r"/[A-Za-z0-9_./-]*", health_path):
+        raise ValueError("Use a health path like /healthz.")
 
 
 def cloud_settings(project: str, region: str, enable_apis: bool) -> dict:
@@ -58,8 +75,10 @@ def settings() -> tuple[dict, dict | None]:
     return data, cloud
 
 
-def add(app: Workload) -> None:
-    data, _ = settings()
+def add(app: Workload | SourceApp) -> None:
+    data, cloud = settings()
+    if cloud and isinstance(app, SourceApp):
+        raise ValueError("Cloud Run requires --image with a published digest.")
     if "appbloc" in data:
         raise ValueError("Already configured. Edit cloudbloc.json to update the image.")
     data["appbloc"] = asdict(app)
@@ -67,6 +86,8 @@ def add(app: Workload) -> None:
 
 
 def workspace() -> Path:
+    if WORK.is_symlink():
+        raise ValueError("Use a local .cloudbloc directory, not a symbolic link.")
     WORK.mkdir(mode=0o700, exist_ok=True)
     (WORK / ".gitignore").write_text("*\n")
     return WORK

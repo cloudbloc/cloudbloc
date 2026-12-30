@@ -10,7 +10,51 @@ For a disposable sample run `./cli/cloudbloc demo` and then
 `./cli/cloudbloc demo --stop` in the same directory. It has a separate Compose
 project and ignores cloudbloc.json. Use `demo --dry-run` to print the manifest.
 
-## Create a reusable project
+## Run an app from source
+
+Use a trusted project with a Dockerfile at its root, the default local Docker
+builder with Buildx and a Compose version supporting `--wait-timeout`.
+To try the [Python sample](../examples/appbloc/python/), put the CLI on
+PATH with `export PATH="$PWD/cli:$PATH"` from the repository root and
+change into `examples/appbloc/python`. In that directory or your own project run
+
+```sh
+cloudbloc init
+cloudbloc add appbloc
+cloudbloc up
+```
+
+- **init** creates cloudbloc.json for local use. Existing configuration is preserved.
+- **add** derives a name from the directory and reads a single literal TCP
+  port from EXPOSE in the final stage. The fallback is 8080. Set overrides
+  during registration with `cloudbloc add appbloc --name notes --port 8000 --health /healthz`.
+  Use an explicit port for dynamic or multiple ports. The default HTTP check
+  is GET / and accepts 2xx or 3xx. Listen on all container interfaces.
+- **up** builds the current source and starts the service on
+  http://127.0.0.1:8080. Use `--local-port 8081` for another host port.
+  To inspect the source configuration before building, run `cloudbloc plan`.
+  Source mode prints a JSON summary. It does not run Docker during planning.
+
+The build uses a temporary copy of your working directory, including untracked
+files. Keep a .dockerignore for private files and dependencies. Cloudbloc
+also omits .git, .cloudbloc, cloudbloc.json, common environment files, key
+files, Terraform state and some cache directories. This filter cannot
+identify every secret. Review the Dockerfile and context before building.
+
+Repeat `cloudbloc up` after editing the app. A build failure leaves the
+existing service alone. If startup or HTTP verification fails after a
+previous successful source deployment, the CLI attempts to restart that
+release on its original port and returns a failure status. This requires
+the previous local image and .cloudbloc/source-release.json. Expect a
+brief interruption. Rollback covers the container and port only.
+
+Use `cloudbloc down` in the same directory to remove the service and clear
+the saved release, including after an unsuccessful first start. Local
+images remain cached. Source builds do not publish images. To use Cloud
+Run, publish a trusted image separately and use the digest workflow below
+in a new directory.
+
+## Create a reusable project with a published image
 
 From the repository root, put the CLI on your PATH and create a project directory.
 
