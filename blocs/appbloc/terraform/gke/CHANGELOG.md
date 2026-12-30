@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.0.0](https://github.com/cloudbloc/cloudbloc/compare/gcp-appbloc-v0.5.0...gcp-appbloc-v1.0.0) (2026-12-30)
+
+
+### ⚠ BREAKING CHANGES
+
+* **kubernetes:** adopt v1 resources with guarded state migration ([#83](https://github.com/cloudbloc/cloudbloc/issues/83))
+
+### Code Refactoring
+
+* **kubernetes:** adopt v1 resources with guarded state migration ([#83](https://github.com/cloudbloc/cloudbloc/issues/83)) ([9b7ca54](https://github.com/cloudbloc/cloudbloc/commit/9b7ca546afce0b9d0a45e1ac67d01ddd5a4e716c))
+
 ## [0.5.0](https://github.com/cloudbloc/cloudbloc/compare/gcp-appbloc-v0.4.4...gcp-appbloc-v0.5.0) (2026-12-30)
 
 
