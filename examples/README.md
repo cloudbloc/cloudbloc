@@ -1,14 +1,7 @@
 # Examples
 
-Examples live under `examples/`. Each example demonstrates how to call blocs in this repo.
-
-- examples/gcp/* — GCP-targeted examples (use `blocs/gcp/...` sources).
-- examples/edge/* — edge-targeted examples (use `blocs/edge/...` sources).
-- examples/edge/streambloc — Docker Compose Jellyfin example for a Tiny or homelab node.
-
-Run an example:
-```bash
-cd examples/gcp/sitebloc
-terraform init -upgrade
-terraform plan -var-file=example.tfvars
-```
+Start with [local-to-cloud testing](appbloc/) or choose a [product and target](../blocs/).
+The edge and GCP directories retain existing deployment roots and backend paths.
+Pinned Git sources load released code. To test this checkout, use the local
+source shown in the corresponding example. Inspect the backend and credentials
+before initializing any deployment root.

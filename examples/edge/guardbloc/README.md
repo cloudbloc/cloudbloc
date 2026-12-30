@@ -13,7 +13,7 @@ source = "github.com/cloudbloc/cloudbloc//blocs/edge/guardbloc?ref=edge-guardblo
 For local development, switch the source to:
 
 ```hcl
-source = "../../../blocs/edge/guardbloc"
+source = "../../../blocs/guardbloc/terraform/compose"
 ```
 
 ## What Terraform Does

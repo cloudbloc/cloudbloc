@@ -1,14 +1,14 @@
 {
-    "blocs/gcp/appbloc": "0.4.4",
-    "blocs/gcp/obsbloc": "0.4.4",
-    "blocs/gcp/searchbloc": "0.4.4",
-    "blocs/gcp/sitebloc": "0.0.4",
-    "blocs/edge/dropbloc": "0.3.2",
-    "modules/cloudarmor": "0.2.2",
-    "modules/gke": "0.2.2",
-    "blocs/edge/appbloc": "0.3.1",
-    "blocs/edge/streambloc": "0.1.1",
-    "blocs/edge/guardbloc": "0.2.1",
-    "blocs/edge/homebloc": "0.1.1",
-    "blocs/edge/agentbloc": "0.0.0"
+  "blocs/appbloc/terraform/gke": "0.4.4",
+  "blocs/obsbloc": "0.4.4",
+  "blocs/searchbloc": "0.4.4",
+  "blocs/sitebloc": "0.0.4",
+  "blocs/dropbloc": "0.3.2",
+  "modules/gcp/cloudarmor": "0.2.2",
+  "modules/gcp/gke": "0.2.2",
+  "blocs/appbloc/terraform/kubernetes": "0.3.1",
+  "blocs/streambloc": "0.1.1",
+  "blocs/guardbloc": "0.2.1",
+  "blocs/homebloc": "0.1.1",
+  "blocs/agentbloc": "0.0.0"
 }

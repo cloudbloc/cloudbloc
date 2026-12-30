@@ -1,6 +1,6 @@
 module "streambloc" {
   source = "github.com/cloudbloc/cloudbloc//blocs/edge/streambloc?ref=edge-streambloc-v0.1.0"
-  # source = "../../../blocs/edge/streambloc"
+  # source = "../../../blocs/streambloc/terraform/compose"
 
   tiny_host            = var.tiny_host
   tiny_user            = var.tiny_user

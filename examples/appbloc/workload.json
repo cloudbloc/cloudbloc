@@ -1,0 +1,7 @@
+{
+  "app_name": "demo",
+  "namespace": "demo",
+  "image": "registry.example.invalid/demo@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "container_port": 8080,
+  "env": {"LOG_LEVEL": "info"}
+}

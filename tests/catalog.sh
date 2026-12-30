@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+python3 tests/catalog.py > "$work/modules"
+terraform fmt -check -recursive blocs
+while read -r module; do
+  echo "Checking $module"
+  target="$work/${module//\//_}"
+  mkdir "$target"
+  # Include tracked assets without copying local secrets, state or provider caches.
+  git -C "$module" ls-files -z | tar -C "$module" --null -T - -cf - | tar -xf - -C "$target"
+  terraform -chdir="$target" init -backend=false -input=false -no-color >/dev/null
+  terraform -chdir="$target" validate -no-color
+  if [[ -f "$module/tests/promotion.tftest.hcl" ]]; then
+    cp examples/appbloc/workload.json "$target/workload.tfvars.json"
+    terraform -chdir="$target" test -var-file=workload.tfvars.json -no-color
+  elif [[ -d "$module/tests" ]]; then
+    terraform -chdir="$target" test -no-color
+  fi
+done < "$work/modules"

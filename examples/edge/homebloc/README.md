@@ -7,7 +7,7 @@ It is private-network only. Use LAN/Tailscale for access.
 For local development, the example calls HomeBloc by relative source:
 
 ```hcl
-source = "../../../blocs/edge/homebloc"
+source = "../../../blocs/homebloc/terraform/compose"
 ```
 
 Use a pinned GitHub source for released HomeBloc modules:

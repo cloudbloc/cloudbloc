@@ -1,7 +1,7 @@
 module "obsbloc" {
   source = "github.com/cloudbloc/cloudbloc//blocs/gcp/obsbloc?ref=gcp-obsbloc-v0.4.3"
 
-  # source       = "../../../blocs/gcp/obsbloc"
+  # source       = "../../../blocs/obsbloc/terraform/gke"
   namespace    = var.namespace
   app_name     = var.app_name
   edge_ip_name = var.edge_ip_name

@@ -91,7 +91,7 @@ cloudflared_credentials_json = file("${path.module}/credentials.json")
 Module source:
 
 ```hcl
-source = "../../../blocs/edge/appbloc"
+source = "../../../blocs/appbloc/terraform/kubernetes"
 ```
 
 The committed static HTML file is:

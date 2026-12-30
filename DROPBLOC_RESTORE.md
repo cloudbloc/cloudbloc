@@ -76,7 +76,7 @@ nextcloud_cron_schedule = "*/5 * * * *"
 Module source:
 
 ```hcl
-source = "../../../blocs/edge/dropbloc"
+source = "../../../blocs/dropbloc/terraform/kubernetes"
 ```
 
 ## Resources Terraform Creates
