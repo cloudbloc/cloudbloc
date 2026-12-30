@@ -51,6 +51,11 @@ class ProjectTests(unittest.TestCase):
 
     def test_render(self):
         deploy.configure(self.config, "demo:1", {"books": "books:1"})
+        module = project.ROOT / "terraform/kubernetes"
+        self.assertEqual(
+            {p.name: p.read_bytes() for p in module.glob("*.tf")},
+            {p.name: p.read_bytes() for p in deploy.STATE.glob("*.tf")},
+        )
         variables = json.loads((deploy.STATE / "inputs.auto.tfvars.json").read_text())
         self.assertFalse(variables["enabled"])
         self.assertEqual(variables["adapters"]["books"]["image"], "books:1")

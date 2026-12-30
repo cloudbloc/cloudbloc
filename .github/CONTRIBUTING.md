@@ -19,3 +19,12 @@ Thanks for helping build SaaS-as-Code!
 
 ## Releases
 - Managed by release-please (manifest). Tags like `searchbloc-vX.Y.Z` are created automatically.
+
+## Terraform layout
+
+Keep inputs in variables.tf, exported values in outputs.tf and provider
+requirements in versions.tf. Keep backend and provider configuration at
+deployment roots. Put resources and locals in main.tf or a cohesive file
+named for the responsibility. Preserve resource addresses when moving code.
+Copy the entire module when staging Terraform. Run `bash tests/catalog.sh`
+before opening a PR and check refreshed plans privately before deployment.
