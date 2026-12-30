@@ -7,38 +7,64 @@ import tempfile
 from dataclasses import asdict
 from pathlib import Path
 
-from project import ROOT, Workload, workspace
+from project import ROOT, WORK, SourceApp, Workload, workspace
 
 
-def preview(app: Workload, cloud: dict) -> str:
+def preview(app: Workload | SourceApp, cloud: dict, bucket: str | None = None, cost: str | None = None) -> str:
     """Describe the supported topology without Terraform, credentials or state."""
     apis = "enable Run and IAM" if cloud["manage_project_services"] else "require Run and IAM"
     return "\n".join([
         "Offline preview only. Live state, permissions, region and image availability are unchecked.",
         f"Cloud Run service {app.app_name} in {cloud['project_id']} / {cloud['region']}",
-        f"Image {app.image}",
+        f"Image {app.image}" if isinstance(app, Workload) else "Image from last healthy local release (unchecked).",
         f"HTTP startup probe on port {app.container_port} at {app.health_path}",
         f"Runtime account {app.app_name}-run. Project APIs — {apis}.",
         "Internal ingress, no public invoker grant, deletion protection enabled.",
-        "Stateless only. Local files do not persist. Terraform state stays in .cloudbloc/gcp.",
+        "Stateless only. Local files do not persist.",
+        f"Terraform state in gs://{bucket}" if bucket else "Terraform state stays in .cloudbloc/gcp.",
         "Scaling target 0–2 instances per revision, 1 CPU and 512 MiB each.",
-        "Cost unknown. Budget for requests, compute, logs and network traffic.",
+        cost or "Cost unknown. Budget for requests, compute, logs and network traffic.",
         "Run plan without --offline to check actual changes before deployment.",
     ])
 
 
-def render(app: Workload, cloud: dict) -> Path:
-    target = workspace() / "gcp"
-    module = target / "appbloc"
-    module.mkdir(parents=True, exist_ok=True)
-    example = ROOT / "examples/gcp/appbloc/cloud-run"
-    sources = ROOT / "blocs/appbloc/terraform/cloud-run"
+def check_target(app: Workload | SourceApp, cloud: dict, bucket: str | None) -> str | None:
+    """Preserve the original backend and target identity across repeated runs."""
+    target = WORK / "gcp"
+    if WORK.is_symlink() or target.is_symlink():
+        raise ValueError("Refusing a linked Terraform workspace.")
+    backend = target / "backend.tf.json"
+    if bucket:
+        prefix = f"cloudbloc/{cloud['project_id']}/{cloud['region']}/{app.app_name}"
+        desired = json.dumps({"terraform": {"backend": {"gcs": {"bucket": bucket, "prefix": prefix}}}}, indent=2)
+    else:
+        desired = None
+    if backend.exists():
+        if backend.read_text() != desired:
+            raise ValueError("Backend changed. Review and migrate state manually first.")
+    elif target.exists() and any(target.iterdir()) and bucket:
+        raise ValueError("Existing workspace. Review and migrate local state before selecting GCS.")
+    elif (target / ".terraform/terraform.tfstate").exists():
+        raise ValueError("Missing backend configuration. Restore it before continuing.")
     inputs = target / "workload.auto.tfvars.json"
     if inputs.exists():
         previous = json.loads(inputs.read_text())
         identity = {**cloud, "app_name": app.app_name}
         if any(previous[k] != v for k, v in identity.items()):
             raise ValueError("Project, region, API ownership or name changed. Use a separate project directory.")
+    return desired
+
+
+def render(app: Workload, cloud: dict, bucket: str | None = None) -> Path:
+    backend = check_target(app, cloud, bucket)
+    target = workspace() / "gcp"
+    module = target / "appbloc"
+    module.mkdir(parents=True, exist_ok=True)
+    example = ROOT / "examples/gcp/appbloc/cloud-run"
+    sources = ROOT / "blocs/appbloc/terraform/cloud-run"
+    inputs = target / "workload.auto.tfvars.json"
+    if backend:
+        (target / "backend.tf.json").write_text(backend)
     for file in example.glob("*.tf"):
         content = file.read_text().replace("../../../../blocs/appbloc/terraform/cloud-run", "./appbloc")
         (target / file.name).write_text(content)
@@ -57,12 +83,12 @@ def review(plan: dict) -> None:
             raise ValueError(f"Refusing destructive or unknown change at {resource['address']}.")
 
 
-def run(action: str, app: Workload, cloud: dict) -> None:
-    if action == "down":
+def run(action: str, app: Workload, cloud: dict, bucket: str | None = None) -> None:
+    if action not in {"render", "plan", "up"}:
         raise ValueError("Cloud destruction is not supported. Use Terraform after reviewing state.")
-    target = render(app, cloud)
+    target = render(app, cloud, bucket)
     print(f"Internal Cloud Run in {cloud['project_id']} / {cloud['region']} with 0–2 instances.")
-    print("Usage, logs and networking can incur charges. State is local to", target)
+    print("Usage, logs and networking can incur charges. State location:", f"gs://{bucket}" if bucket else target)
     if action == "render":
         return
     if any(k.startswith("TF_CLI_ARGS") or k in {"TF_DATA_DIR", "TF_WORKSPACE"} for k in os.environ):

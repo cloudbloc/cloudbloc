@@ -12,6 +12,7 @@ import detection
 import doctor
 import local
 import project
+import promotion
 
 
 def main() -> None:
@@ -38,7 +39,8 @@ def main() -> None:
     add.add_argument("--health", default="/")
     plan = commands.add_parser("plan")
     plan.add_argument("--offline", action="store_true", help="Show intent without contacting providers")
-    deployments = [plan, commands.add_parser("render"), commands.add_parser("up"), commands.add_parser("down")]
+    publish = commands.add_parser("publish", help="Upload the healthy local release without applying Terraform")
+    deployments = [plan, publish, commands.add_parser("render"), commands.add_parser("up"), commands.add_parser("down")]
     for command in [init, *deployments]:
         command.add_argument("--project", help="GCP project ID, also selects Cloud Run")
         command.add_argument("--region", default="us-central1")
@@ -84,20 +86,32 @@ def main() -> None:
     if "appbloc" not in config:
         parser.error("Run cloudbloc add appbloc first.")
     spec = config["appbloc"]
-    if "dockerfile" in spec:
-        app = project.SourceApp(**spec)
-        if cloud or default:
-            parser.error("Source builds are local. Publish the image and configure its registry digest first.")
-        deployment.run(args.action, app, args.local_port)
+    app = project.SourceApp(**spec) if "dockerfile" in spec else project.Workload(**spec)
+    cloud = cloud or default
+    if args.action == "publish" and (not cloud or not isinstance(app, project.SourceApp)):
+        parser.error("Publish requires a local source app and --project.")
+    if not cloud:
+        if isinstance(app, project.SourceApp):
+            deployment.run(args.action, app, args.local_port)
+        else:
+            local.run("plan" if args.action == "render" else args.action, app, args.local_port)
         return
-    app = project.Workload(**spec)
-    if cloud or default:
-        if args.action == "plan" and args.offline:
-            print(cloud_run.preview(app, cloud or default))
+    if args.action == "down":
+        parser.error("Cloud destruction is not supported.")
+    options = promotion.Options.parse(config.get("promotion", {}))
+    cost = options.usage.check(cloud["region"]) if options.usage else None
+    if args.action == "plan" and args.offline:
+        print(cloud_run.preview(app, cloud, options.state_bucket, cost))
+        return
+    if cost:
+        print(cost)
+    if isinstance(app, project.SourceApp):
+        cloud_run.check_target(app, cloud, options.state_bucket)
+        app = promotion.resolve(app, cloud, options.repository, publish=args.action in {"up", "publish"})
+        print(f"Published image {app.image}")
+        if args.action == "publish":
             return
-        cloud_run.run(args.action, app, cloud or default)
-    else:
-        local.run("plan" if args.action == "render" else args.action, app, args.local_port)
+    cloud_run.run(args.action, app, cloud, options.state_bucket)
 
 
 if __name__ == "__main__":
