@@ -42,7 +42,9 @@ files, Terraform state and some cache directories. This filter cannot
 identify every secret. Review the Dockerfile and context before building.
 
 Repeat `cloudbloc up` after editing the app. A build failure leaves the
-existing service alone. If startup or HTTP verification fails after a
+existing service alone. The CLI validates any saved release before building
+and stages its replacement before starting Compose. If startup, HTTP
+verification or publishing the release record fails after a
 previous successful source deployment, the CLI attempts to restart that
 release on its original port and returns a failure status. This requires
 the previous local image and .cloudbloc/source-release.json. Expect a

@@ -1,5 +1,6 @@
 """Read-only checks for the local Docker and Cloud Run workflows."""
 
+import os
 import subprocess
 
 
@@ -21,3 +22,13 @@ def check(gcp: bool = False) -> None:
         raise RuntimeError("Upgrade Docker Compose to a version supporting up --wait.")
     probe(["docker", "info", "--format", "{{.ServerVersion}}"],
           "Start Docker and verify access to your local Docker daemon.")
+
+
+def check_local_socket() -> None:
+    endpoint = probe(
+        ["docker", "context", "inspect", "--format", "{{.Endpoints.docker.Host}}"],
+        "Check your Docker context.",
+    )
+    host = os.environ.get("DOCKER_HOST", endpoint.strip())
+    if not host.startswith("unix://") or not endpoint.strip().startswith("unix://"):
+        raise ValueError("Select a local Docker socket before building.")
