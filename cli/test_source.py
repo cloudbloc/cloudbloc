@@ -11,7 +11,9 @@ from pathlib import Path
 from unittest.mock import patch
 
 import project
-import source_build as source
+import deployment
+import detection
+from build import build_image
 
 CLI = project.ROOT / "cli/cloudbloc"
 SAMPLE = project.ROOT / "examples/appbloc/python"
@@ -26,7 +28,7 @@ class SourceTests(unittest.TestCase):
         env = patch.dict(os.environ, DOCKER_HOST="unix:///var/run/docker.sock")
         env.start()
         self.addCleanup(env.stop)
-        self.app = source.detect(None, None, "/healthz")
+        self.app = detection.detect(None, None, "/healthz")
 
     def test_three_command_registration_and_offline_preview(self):
         subprocess.run([CLI, "init"], check=True)
@@ -41,23 +43,23 @@ class SourceTests(unittest.TestCase):
         self.assertFalse(project.WORK.exists())
 
     def test_port_detection(self):
-        self.assertEqual(source.exposed_port("FROM x\nEXPOSE 22\nFROM y\nexpose 80/tcp 53/udp"), 80)
-        self.assertEqual(source.exposed_port("FROM x"), 8080)
+        self.assertEqual(detection.exposed_port("FROM x\nEXPOSE 22\nFROM y\nexpose 80/tcp 53/udp"), 80)
+        self.assertEqual(detection.exposed_port("FROM x"), 8080)
         for expose in ("8080 9090", "$PORT"):
             Path("Dockerfile").write_text(f"EXPOSE {expose}")
             with self.assertRaisesRegex(ValueError, "--port"):
-                source.detect(None, None, "/")
-            self.assertEqual(source.detect(None, 8081, "/").container_port, 8081)
+                detection.detect(None, None, "/")
+            self.assertEqual(detection.detect(None, 8081, "/").container_port, 8081)
 
     def test_missing_or_linked_dockerfile(self):
         Path("Dockerfile").unlink()
         with self.assertRaises(ValueError):
-            source.detect(None, None, "/")
+            detection.detect(None, None, "/")
         Path("Dockerfile").symlink_to("server.py")
         with self.assertRaises(ValueError):
-            source.build()
+            build_image()
 
-    @patch("source_build.subprocess.run")
+    @patch("build.subprocess.run")
     def test_build_exclusions_and_image_tag(self, run):
         def docker(args, check):
             if args[1] == "build":
@@ -69,39 +71,39 @@ class SourceTests(unittest.TestCase):
             Path(name).touch()
         (project.workspace() / "secret").touch()
         run.side_effect = docker
-        tag = source.build()
+        tag = build_image()
         self.assertEqual(tag, "cloudbloc-local:" + "a" * 64)
         self.assertEqual(run.call_args.args[0][1:3], ["image", "tag"])
 
-    @patch("source_build.doctor.check")
-    @patch("source_build.doctor.probe", return_value="unix:///var/run/docker.sock")
-    @patch("source_build.build")
-    @patch("source_build.subprocess.run")
-    @patch("source_build.local.wait_ready")
+    @patch("doctor.check")
+    @patch("doctor.probe", return_value="unix:///var/run/docker.sock")
+    @patch("deployment.build_image")
+    @patch("local.subprocess.run")
+    @patch("local.wait_ready")
     def test_health_failure_restores_previous_image_and_port(self, ready, run, build, probe, check):
         first, second = ["cloudbloc-local:" + letter * 64 for letter in "ab"]
         build.side_effect = [first, second, subprocess.CalledProcessError(1, "build")]
         ready.side_effect = [None, RuntimeError("unhealthy"), None]
-        source.run("up", self.app, 8080)
+        deployment.run("up", self.app, 8080)
         with self.assertRaisesRegex(RuntimeError, "Restored"):
-            source.run("up", self.app, 8081)
+            deployment.run("up", self.app, 8081)
         ready.assert_called_with(8080, "/healthz")
         spec = json.loads((project.WORK / "compose.json").read_text())["services"]["web"]
         self.assertEqual(spec["image"], first)
         self.assertEqual(spec["pull_policy"], "never")
         self.assertEqual(spec["ports"], ["127.0.0.1:8080:8080"])
         with self.assertRaises(subprocess.CalledProcessError):
-            source.run("up", self.app, 8081)
+            deployment.run("up", self.app, 8081)
         self.assertEqual(run.call_count, 3)
-        source.run("down", self.app, 8080)
+        deployment.run("down", self.app, 8080)
         self.assertFalse((project.WORK / "source-release.json").exists())
 
-    @patch("source_build.doctor.check")
-    @patch("source_build.doctor.probe", return_value="ssh://remote")
-    @patch("source_build.build")
+    @patch("doctor.check")
+    @patch("doctor.probe", return_value="ssh://remote")
+    @patch("deployment.build_image")
     def test_remote_context_rejected_before_build(self, build, probe, check):
         with self.assertRaisesRegex(ValueError, "local Docker"):
-            source.run("up", self.app, 8080)
+            deployment.run("up", self.app, 8080)
         build.assert_not_called()
 
     def test_cli_with_fake_docker_and_real_sample_http(self):

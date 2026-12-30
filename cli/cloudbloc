@@ -7,10 +7,11 @@ import subprocess
 import sys
 
 import cloud_run
+import deployment
+import detection
 import doctor
 import local
 import project
-import source_build
 
 
 def main() -> None:
@@ -61,7 +62,7 @@ def main() -> None:
         return
     if args.action == "add":
         if not args.demo and args.image is None:
-            app = source_build.detect(args.name, args.port, args.health)
+            app = detection.detect(args.name, args.port, args.health)
             project.add(app)
             print(f"Using Dockerfile for {app.app_name} on port {app.container_port}, health {app.health_path}")
             return
@@ -87,7 +88,7 @@ def main() -> None:
         app = project.SourceApp(**spec)
         if cloud or default:
             parser.error("Source builds are local. Publish the image and configure its registry digest first.")
-        source_build.run(args.action, app, args.local_port)
+        deployment.run(args.action, app, args.local_port)
         return
     app = project.Workload(**spec)
     if cloud or default:
