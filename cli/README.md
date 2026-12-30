@@ -1,6 +1,17 @@
 # Cloudbloc CLI preview
 
 Use a trusted Linux checkout with Python 3.10+ and Docker Compose v2 or newer.
+Run `./cli/cloudbloc doctor` to check Compose and daemon access.
+`./cli/cloudbloc doctor --gcp` checks only that Terraform runs.
+`./cli/install` links the CLI into ~/.local/bin without overwriting existing
+commands. Keep the checkout in place and add ~/.local/bin to PATH.
+
+For a disposable sample run `./cli/cloudbloc demo` and then
+`./cli/cloudbloc demo --stop` in the same directory. It has a separate Compose
+project and ignores cloudbloc.json. Use `demo --dry-run` to print the manifest.
+
+## Create a reusable project
+
 From the repository root, put the CLI on your PATH and create a project directory.
 
 ```sh

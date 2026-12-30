@@ -40,14 +40,16 @@ def wait_ready(port: int, path: str) -> None:
     raise RuntimeError("Health check failed. Inspect the container or run cloudbloc down.")
 
 
-def run(action: str, app: Workload, port: int) -> None:
+def run(action: str, app: Workload, port: int, *, demo: bool = False) -> None:
     spec = manifest(app, port)
     if action == "plan":
         print(json.dumps(spec, indent=2))
         return
-    file = workspace() / "compose.json"
+    file = workspace() / ("demo.json" if demo else "compose.json")
     # Isolate separate checkouts even if they deploy the same app name.
     suffix = hashlib.sha256(str(Path.cwd()).encode()).hexdigest()[:12]
+    if demo:
+        suffix = f"demo-{suffix}"
     base = ["docker", "compose", "-p", f"cloudbloc-{suffix}", "-f", str(file)]
     if action == "down":
         if not file.is_file():

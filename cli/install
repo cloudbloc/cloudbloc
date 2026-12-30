@@ -1,0 +1,13 @@
+#!/usr/bin/env python3
+"""Install a per-user link to this checkout without replacing existing tools."""
+from pathlib import Path
+
+source = Path(__file__).resolve().with_name("cloudbloc")
+target = Path.home() / ".local/bin/cloudbloc"
+target.parent.mkdir(parents=True, exist_ok=True)
+try:
+    target.symlink_to(source)
+except FileExistsError:
+    if not target.is_symlink() or target.resolve() != source:
+        raise SystemExit(f"Already exists: {target}. Inspect it before changing installations.")
+print(f"Linked {target}. Include ~/.local/bin in PATH and keep this checkout.")

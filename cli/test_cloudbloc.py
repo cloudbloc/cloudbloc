@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+import doctor
 import cloud_run
 import local
 import project
@@ -19,6 +20,45 @@ class CloudblocTests(unittest.TestCase):
         os.chdir(temp.name)
         self.app = project.Workload("demo", project.DEMO, 80)
         self.cloud = project.cloud_settings("demo-project", "us-central1", True)
+
+    def test_demo_preview_ignores_project_and_writes_no_state(self):
+        project.CONFIG.write_text("invalid")
+        cli = project.ROOT / "cli/cloudbloc"
+        output = subprocess.check_output([cli, "demo", "--dry-run", "--port", "8090"])
+        self.assertEqual(json.loads(output)["services"]["web"]["ports"], ["127.0.0.1:8090:80"])
+        self.assertFalse(project.WORK.exists())
+        self.assertEqual(project.CONFIG.read_text(), "invalid")
+
+    @patch("local.wait_ready")
+    @patch("local.subprocess.run")
+    def test_demo_stop_is_isolated(self, run, ready):
+        local.run("up", self.app, 8081)
+        local.run("up", self.app, 8080, demo=True)
+        local.run("down", self.app, 8080, demo=True)
+        regular, demo, stop = [call.args[0] for call in run.call_args_list]
+        self.assertNotEqual(regular[3], demo[3])
+        self.assertNotEqual(regular[5], demo[5])
+        self.assertEqual(stop, demo[:6] + ["down"])
+        ready.assert_called_with(8080, "/")
+
+    @patch("doctor.probe", return_value="--wait-timeout")
+    def test_old_compose_is_rejected(self, probe):
+        with self.assertRaisesRegex(RuntimeError, "Upgrade"):
+            doctor.check()
+        probe.assert_called_once()
+
+    def test_install_is_repeatable_and_preserves_other_commands(self):
+        installer = project.ROOT / "cli/install"
+        with patch.dict(os.environ, HOME=str(Path.cwd())):
+            target = Path.home() / ".local/bin/cloudbloc"
+            for _ in range(2):
+                subprocess.check_output([installer])
+            self.assertEqual(target.resolve(), project.ROOT / "cli/cloudbloc")
+            target.unlink()
+            target.write_text("existing")
+            result = subprocess.run([installer], capture_output=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(target.read_text(), "existing")
 
     def test_promote_same_workload(self):
         cli = project.ROOT / "cli/cloudbloc"
