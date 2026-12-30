@@ -47,3 +47,31 @@ Never initialize an empty replacement backend to resolve missing state.
 Check the [examples](../examples/) and run a refreshed plan before upgrading.
 Keep the last deployed revision available for rollback. Changing the source
 path does not migrate data. Stop if an unexpected replacement is proposed.
+
+## Kubernetes image defaults
+
+Appbloc, Dropbloc, Obsbloc and Searchbloc now pin default container images
+by SHA-256 digest. The tag describes the release and the digest selects the
+manifest. Existing module pins continue to load their own defaults.
+
+Changing a container reference can restart a workload even if the running
+image has the same digest. Carry forward the exact image strings in private
+inputs for a no-change upgrade, then review image updates separately.
+
+| Module | Image inputs |
+| --- | --- |
+| Appbloc | `image` (example input `app_image`), `cloudflared_image` on Kubernetes |
+| Dropbloc | `nextcloud_image_tag`, `cloudflared_image` |
+| Searchbloc | `image`, `busybox_image`, `nginx_image`, `backup_image` |
+| Obsbloc | `grafana_image`, `prometheus_image`, `alertmanager_image`, `busybox_image` |
+
+Keep the installed Nextcloud version and flavor. Never downgrade a running
+installation to match a sample. Check both web and cron before deployment.
+The Searchbloc example now passes its image variable to the module. Check
+any previously unused override before upgrading.
+
+For Compose use a deployment-specific digest override with the base files
+on every launch. Check the effective list with `docker compose config --images`.
+
+The Agentbloc example requires `agentbloc_image`. Supply the digest of your
+published gateway image. The files adapter reuses the same image.

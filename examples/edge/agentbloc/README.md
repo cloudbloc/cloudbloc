@@ -1,6 +1,6 @@
 # Agentbloc example
 
-This root shows a synthetic files adapter. Replace the example images and
+This root shows a synthetic files adapter. Set agentbloc_image to your published image digest and replace the
 hostname before deploying. Keep the real root, credentials and state private.
 The secret reference names an existing Kubernetes Secret. No token belongs
 in this example.

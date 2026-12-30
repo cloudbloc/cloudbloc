@@ -29,7 +29,7 @@ resource "kubernetes_deployment" "alertmanager" {
       spec {
         container {
           name  = "alertmanager"
-          image = "quay.io/prometheus/alertmanager:v0.27.0"
+          image = var.alertmanager_image
           args  = ["--config.file=/etc/alertmanager/alertmanager.yml"]
           port {
             container_port = 9093

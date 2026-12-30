@@ -265,3 +265,7 @@ Use separate namespaces/apps or index prefixes. Backups are bucket‑key partiti
 ## License
 
 Apache‑2.0 (see root of repo)
+
+## Image updates
+
+See the [image inputs and upgrade steps](../../../../docs/catalog-migration.md#kubernetes-image-defaults) before changing a deployed image.

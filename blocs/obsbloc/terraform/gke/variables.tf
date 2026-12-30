@@ -34,13 +34,13 @@ variable "domains" {
 variable "grafana_image" {
   description = "Grafana container image"
   type        = string
-  default     = "grafana/grafana:10.4.5"
+  default     = "grafana/grafana:10.4.5@sha256:c2f484c66179ddd2acae789ecaf8f283359a5ebc597e28253c794a229eb2d3f6"
 }
 
 variable "prometheus_image" {
   description = "Prometheus container image"
   type        = string
-  default     = "prom/prometheus:v2.53.0"
+  default     = "prom/prometheus:v2.53.0@sha256:075b1ba2c4ebb04bc3a6ab86c06ec8d8099f8fda1c96ef6d104d9bb1def1d8bc"
 }
 
 # Use an existing Cloud DNS managed zone (do NOT create a zone here)
@@ -142,4 +142,16 @@ variable "additional_routes" {
     ])
     error_message = "Specify a lowercase hostname, a service name and an integer port from 1 to 65535."
   }
+}
+
+variable "busybox_image" {
+  type        = string
+  description = "Container image for busybox. Preserve the current reference during upgrades."
+  default     = "busybox:1.36@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662"
+}
+
+variable "alertmanager_image" {
+  type        = string
+  description = "Container image for quay.io/prometheus/alertmanager. Preserve the current reference during upgrades."
+  default     = "quay.io/prometheus/alertmanager:v0.27.0@sha256:e13b6ed5cb929eeaee733479dce55e10eb3bc2e9c4586c705a4e8da41e5eacf5"
 }

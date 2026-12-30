@@ -53,7 +53,7 @@ variable "replicas" {
 variable "image" {
   description = "Meilisearch container image."
   type        = string
-  default     = "getmeili/meilisearch:v1.11.1"
+  default     = "getmeili/meilisearch:v1.11.1@sha256:2ab0c8bdf58b7305e48af7372c47d5638d51dc1bb3a59c8e2b07eca6fe7176e9"
 }
 
 variable "storage_size" {

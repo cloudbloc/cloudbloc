@@ -6,6 +6,7 @@ trap 'rm -rf -- "$work"' EXIT
 python3 tests/catalog.py > "$work/modules"
 python3 tests/terraform_layout.py
 python3 tests/public_inputs.py
+python3 tests/image_defaults.py
 terraform fmt -check -recursive
 while read -r module; do
   echo "Checking $module"

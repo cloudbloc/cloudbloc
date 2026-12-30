@@ -101,7 +101,7 @@ resource "kubernetes_deployment" "cloudflared" {
       spec {
         container {
           name  = "cloudflared"
-          image = "cloudflare/cloudflared:latest"
+          image = var.cloudflared_image
 
           args = [
             "tunnel",

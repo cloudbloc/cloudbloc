@@ -22,6 +22,7 @@ module "appbloc" {
 
   node_port = var.node_port
 
+  cloudflared_image            = var.cloudflared_image
   enable_cloudflared           = true
   cloudflared_tunnel_id        = var.tunnel_id
   cloudflared_hostname         = var.tunnel_hostname

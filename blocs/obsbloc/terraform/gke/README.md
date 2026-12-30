@@ -207,3 +207,7 @@ terraform destroy
 kubectl -n obsbloc delete ingress,svc,deploy,cm,sa,clusterrole,clusterrolebinding --all
 kubectl delete ns obsbloc
 ```
+
+## Image updates
+
+See the [image inputs and upgrade steps](../../../../docs/catalog-migration.md#kubernetes-image-defaults) before changing a deployed image.
