@@ -10,6 +10,23 @@ from pathlib import Path
 from project import ROOT, Workload, workspace
 
 
+def preview(app: Workload, cloud: dict) -> str:
+    """Describe the supported topology without Terraform, credentials or state."""
+    apis = "enable Run and IAM" if cloud["manage_project_services"] else "require Run and IAM"
+    return "\n".join([
+        "Offline preview only. Live state, permissions, region and image availability are unchecked.",
+        f"Cloud Run service {app.app_name} in {cloud['project_id']} / {cloud['region']}",
+        f"Image {app.image}",
+        f"HTTP startup probe on port {app.container_port} at {app.health_path}",
+        f"Runtime account {app.app_name}-run. Project APIs — {apis}.",
+        "Internal ingress, no public invoker grant, deletion protection enabled.",
+        "Stateless only. Local files do not persist. Terraform state stays in .cloudbloc/gcp.",
+        "Scaling target 0–2 instances per revision, 1 CPU and 512 MiB each.",
+        "Cost unknown. Budget for requests, compute, logs and network traffic.",
+        "Run plan without --offline to check actual changes before deployment.",
+    ])
+
+
 def render(app: Workload, cloud: dict) -> Path:
     target = workspace() / "gcp"
     module = target / "appbloc"

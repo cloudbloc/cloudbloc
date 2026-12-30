@@ -50,3 +50,5 @@ examples/edge/appbloc/credentials.json
 
 __pycache__/
 .cloudbloc/
+
+**/backend/prd.conf

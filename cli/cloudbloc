@@ -7,6 +7,7 @@ import subprocess
 import sys
 
 import cloud_run
+import doctor
 import local
 import project
 
@@ -14,6 +15,13 @@ import project
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
+    diagnostics = commands.add_parser("doctor", help="Check local tooling without deploying")
+    diagnostics.add_argument("--gcp", action="store_true", help="Check Terraform instead of Docker")
+    demo = commands.add_parser("demo", help="Run a separate loopback-only Nginx example")
+    demo.add_argument("--port", type=int, default=8080)
+    mode = demo.add_mutually_exclusive_group()
+    mode.add_argument("--dry-run", action="store_true")
+    mode.add_argument("--stop", action="store_true")
     init = commands.add_parser("init", help="Create cloudbloc.json")
     targets = init.add_mutually_exclusive_group(required=True)
     targets.add_argument("--local", action="store_true")
@@ -26,7 +34,9 @@ def main() -> None:
     image.add_argument("--demo", action="store_true", help="Use a pinned Nginx sample")
     add.add_argument("--port", type=int, default=None)
     add.add_argument("--health", default="/")
-    deployments = [commands.add_parser(name) for name in ("render", "plan", "up", "down")]
+    plan = commands.add_parser("plan")
+    plan.add_argument("--offline", action="store_true", help="Show intent without contacting providers")
+    deployments = [plan, commands.add_parser("render"), commands.add_parser("up"), commands.add_parser("down")]
     for command in [init, *deployments]:
         command.add_argument("--project", help="GCP project ID, also selects Cloud Run")
         command.add_argument("--region", default="us-central1")
@@ -34,6 +44,20 @@ def main() -> None:
         if command is not init:
             command.add_argument("--local-port", type=int, default=8080)
     args = parser.parse_args()
+    if args.action == "doctor":
+        doctor.check(args.gcp)
+        if not args.gcp:
+            print("Docker is reachable and Compose supports --wait.")
+        return
+    if args.action == "demo":
+        app = project.Workload("demo", project.DEMO, 80)
+        if args.dry_run:
+            local.run("plan", app, args.port, demo=True)
+            return
+        if not args.stop:
+            doctor.check()
+        local.run("down" if args.stop else "up", app, args.port, demo=True)
+        return
     if args.action == "add":
         if args.demo and args.port not in (None, 80):
             parser.error("The demo listens on port 80.")
@@ -54,6 +78,9 @@ def main() -> None:
         parser.error("Run cloudbloc add appbloc --image IMAGE first.")
     app = project.Workload(**config["appbloc"])
     if cloud or default:
+        if args.action == "plan" and args.offline:
+            print(cloud_run.preview(app, cloud or default))
+            return
         cloud_run.run(args.action, app, cloud or default)
     else:
         local.run("plan" if args.action == "render" else args.action, app, args.local_port)

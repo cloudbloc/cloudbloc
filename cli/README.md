@@ -1,6 +1,17 @@
 # Cloudbloc CLI preview
 
 Use a trusted Linux checkout with Python 3.10+ and Docker Compose v2 or newer.
+Run `./cli/cloudbloc doctor` to check Compose and daemon access.
+`./cli/cloudbloc doctor --gcp` checks only that Terraform runs.
+`./cli/install` links the CLI into ~/.local/bin without overwriting existing
+commands. Keep the checkout in place and add ~/.local/bin to PATH.
+
+For a disposable sample run `./cli/cloudbloc demo` and then
+`./cli/cloudbloc demo --stop` in the same directory. It has a separate Compose
+project and ignores cloudbloc.json. Use `demo --dry-run` to print the manifest.
+
+## Create a reusable project
+
 From the repository root, put the CLI on your PATH and create a project directory.
 
 ```sh
@@ -21,6 +32,15 @@ Use a trusted Linux image with a full registry path ending in @sha256 and
 64 lowercase hex digits. Listen on all container interfaces at the selected port.
 Use a health path returning HTTP 2xx or 3xx. Edit cloudbloc.json to change the
 digest and repeat up. Keep secrets out of this file. Use one app per directory.
+
+## Preview before connecting GCP
+
+From the reusable project directory, run
+`cloudbloc plan --offline --project example-project`. This reads cloudbloc.json
+and prints the intended topology and cost drivers. It leaves the workspace
+untouched and needs no credentials or Terraform. It cannot check drift,
+actual costs or access. Use the connected plan below for resource changes.
+Only stateless HTTP workloads are supported.
 
 ## Promote the same workload
 

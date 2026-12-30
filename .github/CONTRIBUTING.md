@@ -1,6 +1,6 @@
 # Contributing to Cloudbloc
 
-Thanks for helping build SaaS-as-Code!
+Thanks for helping build Cloudbloc!
 
 ## Ground rules
 - Use Conventional Commits with bloc scope: e.g. `feat(searchbloc): ...`, `fix(obsbloc): ...`
@@ -9,8 +9,9 @@ Thanks for helping build SaaS-as-Code!
 - Small PRs > large PRs
 
 ## Setup
-- Terraform ≥ 1.5, `gcloud auth login`
-- A GKE Autopilot cluster (see examples)
+- Use Python 3.10+ and run `python3 -B -m unittest discover -s cli`.
+- Use Terraform with mock provider support for catalog tests. Provider downloads
+  need registry access or a local mirror. No running cluster is required.
 
 ## Pull requests
 - Open against `main`

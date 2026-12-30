@@ -1,7 +1,6 @@
 variable "project_id" {
   description = "The GCP project ID"
   type        = string
-  default     = "potent-thought-470914-t1"
 }
 
 variable "region" {
@@ -47,7 +46,7 @@ variable "namespace" {
 
 variable "domains" {
   type    = list(string)
-  default = ["obsbloc.cloudbloc.io", "www.obsbloc.cloudbloc.io"]
+  default = ["obsbloc.example.org", "www.obsbloc.example.org"]
 }
 
 variable "enable_searchbloc" {
@@ -57,7 +56,7 @@ variable "enable_searchbloc" {
 
 variable "searchbloc_domains" {
   type    = list(string)
-  default = ["searchbloc.cloudbloc.io", "www.searchbloc.cloudbloc.io"]
+  default = ["searchbloc.example.org", "www.searchbloc.example.org"]
 }
 
 variable "replicas" {
@@ -67,9 +66,9 @@ variable "replicas" {
 }
 
 variable "zone_name" {
-  description = "Existing Cloud DNS managed zone NAME (not DNS name). Example: 'cloudbloc-io'"
+  description = "Existing Cloud DNS managed zone NAME (not DNS name). Example: 'example-org'"
   type        = string
-  default     = "cloudbloc-io"
+  default     = "example-org"
 }
 
 variable "security_policy_name" {

@@ -1,7 +1,6 @@
 variable "project_id" {
   description = "The GCP project ID"
   type        = string
-  default     = "potent-thought-470914-t1"
 }
 
 variable "environment" {
@@ -13,13 +12,13 @@ variable "environment" {
 variable "region" {
   description = "The GCP region to deploy resources in"
   type        = string
-  default     = "us-east-1"
+  default     = "us-east1"
 }
 
 variable "site_name" {
   description = "The name of the Google Cloud Storage bucket for static site hosting."
   type        = string
-  default     = "sitebloc.cloudbloc.io"
+  default     = "sitebloc.example.org"
 }
 
 variable "location" {

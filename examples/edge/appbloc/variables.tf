@@ -44,11 +44,21 @@ variable "node_port" {
 variable "domains" {
   description = "Domains/hostnames for this app, used by Cloudflare (not by Kubernetes)."
   type        = list(string)
-  default     = ["cloudbloc.io", "www.cloudbloc.io"]
+  default     = ["example.org", "www.example.org"]
 }
 
 variable "tunnel_credentials_file" {
   description = "Private tunnel credentials file relative to this deployment root, read at plan time."
   type        = string
   default     = "credentials.json"
+}
+
+variable "tunnel_id" {
+  description = "ID of the dedicated tunnel for this application."
+  type        = string
+}
+
+variable "tunnel_hostname" {
+  description = "Hostname routed through the dedicated tunnel."
+  type        = string
 }

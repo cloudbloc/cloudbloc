@@ -6,7 +6,6 @@ variable "tiny_host" {
 variable "tiny_user" {
   description = "SSH user on the Tiny."
   type        = string
-  default     = "yprk"
 }
 
 variable "ssh_port" {
@@ -84,7 +83,6 @@ variable "bind_ip" {
 variable "jellyfin_public_url" {
   description = "Public URL Jellyfin should advertise to clients."
   type        = string
-  default     = "http://10.0.0.187:8096"
 }
 
 variable "enable_hwaccel" {
