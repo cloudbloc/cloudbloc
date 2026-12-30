@@ -49,6 +49,10 @@
     "blocs/agentbloc": {
       "release-type": "terraform-module",
       "component": "edge-agentbloc"
+    },
+    "blocs/appbloc/terraform/cloud-run": {
+      "release-type": "terraform-module",
+      "component": "appbloc-cloud-run"
     }
   }
 }

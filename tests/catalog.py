@@ -20,7 +20,6 @@ def modules() -> list[Path]:
     for product, entries in catalog.items():
         for runtime, entry in entries.items():
             module = Path("blocs", product, "terraform", runtime)
-            legacy = Path(entry["legacy"])
             example = Path(entry["example"])
             assert example.is_dir(), entry
             source = os.path.relpath(module, example)
@@ -29,10 +28,13 @@ def modules() -> list[Path]:
             releases.add(entry["release"])
             files = sorted(module.glob("*.tf"))
             assert files, module
+            targets.add(module)
+            if "legacy" not in entry:
+                continue
+            legacy = Path(entry["legacy"])
             assert {p.name for p in files} == {p.name for p in legacy.glob("*.tf")}, legacy
             for path in files:
                 assert path.samefile(legacy / path.name), path
-            targets.add(module)
     assert targets == set(Path("blocs").glob("*/terraform/*/")), "Unregistered target"
     assert releases == packages.keys(), "Unmapped release package"
     assert Path("foundation").samefile("foundations")
