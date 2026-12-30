@@ -1,18 +1,16 @@
 # Cloudbloc
 
-**Build locally. Run in your own cloud. Keep control of the infrastructure.**
-
-Cloudbloc is an open-source collection of building blocks for running services
-on your own hardware or cloud account. Each **bloc** packages one capability,
-such as hosting an app, searching documents or giving an AI assistant access
-to files.
+Cloudbloc is a collection of open-source Terraform modules and CLI tools
+for running services on your own hardware or in your cloud account.
+Each module, or **bloc**, covers a specific task, such as hosting an app,
+running a search engine or syncing files.
 
 Start with [Appbloc](cli/) to try an app locally before paying for cloud
 infrastructure. Or pair [Agentbloc](blocs/agentbloc/) with
 [Dropbloc](blocs/dropbloc/) to let an assistant work with Nextcloud files
 without giving it a shell on your server.
 
-[Vision](#the-vision-behind-saas-as-code) · [How it works](#how-it-works) · [Catalog](#choose-a-bloc) · [Roadmap](#roadmap)
+[Why Cloudbloc](#why-cloudbloc) · [How it works](#how-it-works) · [Catalog](#choose-a-bloc) · [Project status](#project-status)
 
 ## Try Appbloc locally
 
@@ -33,24 +31,20 @@ directory with `./cli/cloudbloc demo --stop`, including after a failed start.
 - Check Docker with `./cli/cloudbloc doctor`. Install a user-local link with `./cli/install`.
 - [Use your own image and review a Cloud Run plan](cli/). Each target owns its own state.
 
-## The vision behind SaaS-as-Code
+## Why Cloudbloc
 
-A team needs search inside its app. It can subscribe to a hosted search API,
-or it can run Meilisearch itself. The second option sounds simple until someone
-has to configure storage, service accounts, backups and a way to recover the index.
+Cloudbloc grew out of running services on a small home server and in GCP.
+The idea is to write down the setup in code so it’s easier to reuse, review
+and recover later.
 
-**SaaS-as-Code** is the idea behind Cloudbloc. Capture those recurring operational
-decisions in a reusable, versioned module. With [Searchbloc](blocs/searchbloc/),
-you can inspect how the index is stored and how backups reach Cloud Storage
-before you deploy anything. You can also change those decisions in your own code.
+Take search, for example. Running Meilisearch also means deciding where
+to store the index, which service account can access backups and how to
+restore the data. [Searchbloc](blocs/searchbloc/) puts those settings in
+one place so you can see how they fit together and adjust them for your setup.
 
-The goal is to make a small team as quick to get started on its own infrastructure
-as it would be with a hosted service. Experiment on hardware you already have.
-Move the workloads that need cloud capacity or availability when it makes sense.
-Keep the code, data and recovery process under your control.
-
-Self-hosting comes with work. You own upgrades, access policies, operating costs
-and restore tests. The project aims to make that work repeatable and visible.
+That’s what **SaaS-as-Code** means here. A bloc packages some of the setup
+you’d otherwise handle yourself when hosting a service. You’re still
+responsible for upgrades, access, costs and testing restores.
 
 ## How it works
 
@@ -67,7 +61,7 @@ from a stateless HTTP app.
 3. **Review what will run.** Inspect the Compose configuration or Terraform
    plan. Each deployment has its own state, permissions and network settings.
 
-### Appbloc · From a laptop to Cloud Run
+### Appbloc with Docker Compose and Cloud Run
 
 ```mermaid
 flowchart TD
@@ -98,7 +92,7 @@ probe. The offline preview shows the proposed setup. A [connected plan](cli/) ch
 actual infrastructure. Moving a database or copying local files is a separate
 operation.
 
-### Agentbloc · Give an assistant a specific job
+### Agentbloc with Nextcloud
 
 Suppose you ask an assistant to summarize a folder of project notes.
 The client calls a tool through the Model Context Protocol (MCP).
@@ -119,7 +113,6 @@ flowchart TD
 The client authenticates to Access and the gateway. The Nextcloud app
 password stays with the files adapter. A custom adapter can expose a narrow
 action such as adding a task while keeping database credentials inside your app.
-
 
 For file access, deploy [Nextcloud](blocs/dropbloc/)
 and follow the [Agentbloc Kubernetes guide](blocs/agentbloc/). Start with a
@@ -157,19 +150,15 @@ backups and review the permissions of each account and tool.
 
 </details>
 
-## Roadmap
+## Project status
 
-**Today · Alpha.** The Appbloc CLI supports one stateless HTTP service.
-The [Terraform examples](examples/) cover the wider catalog. The CLI keeps
-Cloud Run state locally, and operators configure credentials and access.
+Cloudbloc is in alpha. The Appbloc CLI supports one stateless HTTP service
+and keeps Cloud Run state locally. You configure credentials and access.
+The [Terraform examples](examples/) cover the other blocs.
 
-**Next · From a Git commit to a reviewed release.** Build and publish an
-immutable image, estimate costs, keep state in the user's cloud account,
-verify access and health, and roll back a failed release.
-
-**Longer term · One deployment workflow across providers.** Prove the
-workflow on GCP, extend it to AWS and let teams delegate specific operations
-through Agentbloc with approvals and durable audit history.
+The next steps are to make it easier to build an image from a Git commit,
+estimate costs, store Terraform state remotely and roll back a failed release.
+AWS support and a lasting record of Agentbloc approvals are longer-term ideas.
 
 ## Operate and extend Cloudbloc
 
