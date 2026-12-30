@@ -34,7 +34,9 @@ def main() -> None:
     image.add_argument("--demo", action="store_true", help="Use a pinned Nginx sample")
     add.add_argument("--port", type=int, default=None)
     add.add_argument("--health", default="/")
-    deployments = [commands.add_parser(name) for name in ("render", "plan", "up", "down")]
+    plan = commands.add_parser("plan")
+    plan.add_argument("--offline", action="store_true", help="Show intent without contacting providers")
+    deployments = [plan, commands.add_parser("render"), commands.add_parser("up"), commands.add_parser("down")]
     for command in [init, *deployments]:
         command.add_argument("--project", help="GCP project ID, also selects Cloud Run")
         command.add_argument("--region", default="us-central1")
@@ -76,6 +78,9 @@ def main() -> None:
         parser.error("Run cloudbloc add appbloc --image IMAGE first.")
     app = project.Workload(**config["appbloc"])
     if cloud or default:
+        if args.action == "plan" and args.offline:
+            print(cloud_run.preview(app, cloud or default))
+            return
         cloud_run.run(args.action, app, cloud or default)
     else:
         local.run("plan" if args.action == "render" else args.action, app, args.local_port)

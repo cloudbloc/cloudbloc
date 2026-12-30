@@ -60,6 +60,22 @@ class CloudblocTests(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0)
             self.assertEqual(target.read_text(), "existing")
 
+    def test_offline_plan_is_deterministic_and_creates_no_workspace(self):
+        project.initialize(None)
+        project.add(self.app)
+        command = [project.ROOT / "cli/cloudbloc", "plan", "--offline", "--project", "demo-project"]
+        output = subprocess.check_output(command, text=True)
+        self.assertEqual(output, subprocess.check_output(command, text=True))
+        for field in (self.app.image, "Internal ingress", "Cost unknown", "require Run and IAM"):
+            self.assertIn(field, output)
+        self.assertFalse(project.WORK.exists())
+
+    def test_reject_unrecognized_deployment_settings(self):
+        for data in ({"gcp": None, "volumes": []}, {"gcp": dict(self.cloud, public=True)}):
+            project.CONFIG.write_text(json.dumps(data))
+            with self.assertRaises(ValueError):
+                project.settings()
+
     def test_promote_same_workload(self):
         cli = project.ROOT / "cli/cloudbloc"
         subprocess.run([cli, "init", "--local"], check=True)
