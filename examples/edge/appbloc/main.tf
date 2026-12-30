@@ -26,6 +26,6 @@ module "appbloc" {
   enable_cloudflared           = true
   cloudflared_tunnel_id        = "109c1cc5-0788-4761-bbe6-06cfd05c769f"
   cloudflared_hostname         = "cloudbloc.io"
-  cloudflared_credentials_json = file("${path.module}/credentials.json")
+  cloudflared_credentials_json = file(var.tunnel_credentials_file)
 
 }

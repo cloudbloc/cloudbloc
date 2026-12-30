@@ -21,3 +21,6 @@ while read -r module; do
     terraform -chdir="$target" test -no-color
   fi
 done < "$work/modules"
+
+python3 tests/validate_roots.py
+python3 -B -m unittest discover -s blocs/agentbloc/cli

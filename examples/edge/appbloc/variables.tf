@@ -47,3 +47,8 @@ variable "domains" {
   default     = ["cloudbloc.io", "www.cloudbloc.io"]
 }
 
+variable "tunnel_credentials_file" {
+  description = "Private tunnel credentials file relative to this deployment root, read at plan time."
+  type        = string
+  default     = "credentials.json"
+}
