@@ -33,18 +33,18 @@ directory with `./cli/cloudbloc demo --stop`, including after a failed start.
 
 ## Why Cloudbloc
 
-Cloudbloc grew out of running services on a small home server and in GCP.
-The idea is to write down the setup in code so it’s easier to reuse, review
-and recover later.
+Cloudbloc grew out of running services on a small home server and on GCP.
+Keeping the setup in code made it easier to see what changed and rebuild
+a service later.
 
-Take search, for example. Running Meilisearch also means deciding where
-to store the index, which service account can access backups and how to
-restore the data. [Searchbloc](blocs/searchbloc/) puts those settings in
-one place so you can see how they fit together and adjust them for your setup.
+### SaaS-as-Code
 
-That’s what **SaaS-as-Code** means here. A bloc packages some of the setup
-you’d otherwise handle yourself when hosting a service. You’re still
-responsible for upgrades, access, costs and testing restores.
+[Searchbloc](blocs/searchbloc/) packages Meilisearch, persistent storage
+and scheduled backups in one Terraform module. You can review a change
+to backup retention alongside the rest of your search configuration.
+
+You still manage access, upgrades and costs, and test that you can restore
+the index from a backup.
 
 ## How it works
 
@@ -63,16 +63,13 @@ from a stateless HTTP app.
 
 ### Appbloc with Docker Compose and Cloud Run
 
-```mermaid
-flowchart TD
-    A["cloudbloc.json · image digest, port, health path"]
-    A --> B["Docker Compose"]
-    A --> C["Generated Terraform"]
-    B --> D["Loopback HTTP service"]
-    C --> E["Review plan and approve"]
-    E --> F["Private Cloud Run service"]
-    E --> G["Runtime service account"]
-```
+`cloudbloc.json` defines the image digest, port and health check path once.
+Appbloc uses those settings for both targets.
+
+| Target | What Appbloc generates |
+| --- | --- |
+| Local | A Compose service on `127.0.0.1` |
+| GCP | Terraform for a private Cloud Run service and its runtime account |
 
 Try the workflow from the cloned repository. These commands create a local
 project and print both previews without starting a container or contacting GCP.
@@ -86,33 +83,28 @@ cloudbloc plan
 cloudbloc plan --offline --project example-project
 ```
 
-Both previews use the same image digest. Locally, Docker publishes a port on
-loopback. Cloud Run uses internal ingress, a dedicated identity and a startup
-probe. The offline preview shows the proposed setup. A [connected plan](cli/) checks
-actual infrastructure. Moving a database or copying local files is a separate
-operation.
+The offline preview shows the proposed setup. A [connected plan](cli/)
+checks actual infrastructure. Moving a database or copying local files
+is a separate operation.
 
 ### Agentbloc with Nextcloud
 
-Suppose you ask an assistant to summarize a folder of project notes.
-The client calls a tool through the Model Context Protocol (MCP).
-The gateway routes the call to a configured adapter, and the adapter
-uses its own credentials to fetch files.
+When you ask an assistant to summarize project notes, its client calls
+a file tool through the Model Context Protocol (MCP).
 
-```mermaid
-flowchart TD
-    A["AI client"] --> B["Cloudflare Access"]
-    B --> C["Tunnel"]
-    C --> D["Agentbloc gateway"]
-    D --> E["Files adapter"]
-    E --> F["Nextcloud"]
-    D --> G["Custom adapter"]
-    G --> H["Your application"]
+```text
+AI client
+  │  Cloudflare Access + Tunnel
+  ▼
+Agentbloc gateway
+  ├─ Files adapter  → Nextcloud
+  └─ Custom adapter → Your app
 ```
 
-The client authenticates to Access and the gateway. The Nextcloud app
-password stays with the files adapter. A custom adapter can expose a narrow
-action such as adding a task while keeping database credentials inside your app.
+The client authenticates to Cloudflare Access and the gateway. The files
+adapter reads the notes using its own Nextcloud app password. A custom
+adapter can expose an action like adding a task without giving the client
+database credentials.
 
 For file access, deploy [Nextcloud](blocs/dropbloc/)
 and follow the [Agentbloc Kubernetes guide](blocs/agentbloc/). Start with a
