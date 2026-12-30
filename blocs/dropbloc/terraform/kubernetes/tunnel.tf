@@ -13,7 +13,7 @@ EOT
 }
 
 # Secret: cloudflared credentials.json
-resource "kubernetes_secret" "cloudflared_credentials" {
+resource "kubernetes_secret_v1" "cloudflared_credentials" {
   count = var.enable_cloudflared ? 1 : 0
 
   metadata {
@@ -28,7 +28,7 @@ resource "kubernetes_secret" "cloudflared_credentials" {
   type = "Opaque"
 }
 
-resource "kubernetes_config_map" "cloudflared_config" {
+resource "kubernetes_config_map_v1" "cloudflared_config" {
   count = var.enable_cloudflared ? 1 : 0
 
   metadata {
@@ -71,7 +71,7 @@ resource "kubernetes_config_map_v1" "cloudflared_config_v1" {
 
 
 # Deployment: cloudflared
-resource "kubernetes_deployment" "cloudflared" {
+resource "kubernetes_deployment_v1" "cloudflared" {
   count = var.enable_cloudflared ? 1 : 0
 
   metadata {

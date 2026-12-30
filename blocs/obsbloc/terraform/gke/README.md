@@ -1,5 +1,7 @@
 # ObsBloc (Grafana + Prometheus + Alertmanager) for GKE
 
+> **Existing state:** Read the [Kubernetes v1 migration guide](../../../../docs/kubernetes-v1.md) before changing module pins. Terraform 1.7+ is required.
+
 A tiny, production-lean **observability bloc** that exposes a **public, read-only Grafana** at your domain, backed by a **lightweight in-cluster Prometheus** and a silent **Alertmanager**. Built for **GKE + GCE Ingress** with **ManagedCertificate** and **HTTP→HTTPS redirect**.
 
 ---

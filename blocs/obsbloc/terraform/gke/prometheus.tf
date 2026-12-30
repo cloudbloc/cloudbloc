@@ -1,12 +1,12 @@
 # Prometheus (lightweight, in-cluster), RBAC for k8s service discovery
-resource "kubernetes_service_account" "prometheus" {
+resource "kubernetes_service_account_v1" "prometheus" {
   metadata {
     name      = "prometheus"
-    namespace = kubernetes_namespace.namespace.metadata[0].name
+    namespace = kubernetes_namespace_v1.namespace.metadata[0].name
   }
 }
 
-resource "kubernetes_cluster_role" "prometheus" {
+resource "kubernetes_cluster_role_v1" "prometheus" {
   metadata { name = "${var.app_name}-k8s-discovery" }
   rule {
     api_groups = [""]
@@ -21,7 +21,7 @@ resource "kubernetes_cluster_role" "prometheus" {
   }
 }
 
-resource "kubernetes_cluster_role_binding" "prometheus" {
+resource "kubernetes_cluster_role_binding_v1" "prometheus" {
   metadata {
     name = "${var.app_name}-k8s-discovery"
   }
@@ -29,20 +29,20 @@ resource "kubernetes_cluster_role_binding" "prometheus" {
   role_ref {
     api_group = "rbac.authorization.k8s.io"
     kind      = "ClusterRole"
-    name      = kubernetes_cluster_role.prometheus.metadata[0].name
+    name      = kubernetes_cluster_role_v1.prometheus.metadata[0].name
   }
 
   subject {
     kind      = "ServiceAccount"
-    name      = kubernetes_service_account.prometheus.metadata[0].name
-    namespace = kubernetes_namespace.namespace.metadata[0].name
+    name      = kubernetes_service_account_v1.prometheus.metadata[0].name
+    namespace = kubernetes_namespace_v1.namespace.metadata[0].name
   }
 }
 
-resource "kubernetes_config_map" "prometheus_rules" {
+resource "kubernetes_config_map_v1" "prometheus_rules" {
   metadata {
     name      = "prometheus-rules"
-    namespace = kubernetes_namespace.namespace.metadata[0].name
+    namespace = kubernetes_namespace_v1.namespace.metadata[0].name
   }
   data = {
     "base.yml" = <<-EOT
@@ -66,10 +66,10 @@ resource "kubernetes_config_map" "prometheus_rules" {
 }
 
 # Prometheus scrape config
-resource "kubernetes_config_map" "prometheus" {
+resource "kubernetes_config_map_v1" "prometheus" {
   metadata {
     name      = "prometheus"
-    namespace = kubernetes_namespace.namespace.metadata[0].name
+    namespace = kubernetes_namespace_v1.namespace.metadata[0].name
   }
 
   data = {
@@ -123,10 +123,10 @@ resource "kubernetes_config_map" "prometheus" {
   }
 }
 
-resource "kubernetes_persistent_volume_claim" "prometheus" {
+resource "kubernetes_persistent_volume_claim_v1" "prometheus" {
   metadata {
     name      = "prometheus-pvc-${random_id.pvc_suffix.hex}"
-    namespace = kubernetes_namespace.namespace.metadata[0].name
+    namespace = kubernetes_namespace_v1.namespace.metadata[0].name
     labels    = var.labels
   }
 
@@ -145,10 +145,10 @@ resource "kubernetes_persistent_volume_claim" "prometheus" {
   wait_until_bound = false
 }
 
-resource "kubernetes_deployment" "prometheus" {
+resource "kubernetes_deployment_v1" "prometheus" {
   metadata {
     name      = "prometheus"
-    namespace = kubernetes_namespace.namespace.metadata[0].name
+    namespace = kubernetes_namespace_v1.namespace.metadata[0].name
     labels    = var.labels
   }
 
@@ -160,7 +160,7 @@ resource "kubernetes_deployment" "prometheus" {
       metadata { labels = merge({ app = "prometheus" }, var.labels) }
 
       spec {
-        service_account_name = kubernetes_service_account.prometheus.metadata[0].name
+        service_account_name = kubernetes_service_account_v1.prometheus.metadata[0].name
 
         security_context {
           run_as_non_root        = true
@@ -241,21 +241,21 @@ resource "kubernetes_deployment" "prometheus" {
         volume {
           name = "prometheus-config"
           config_map {
-            name = kubernetes_config_map.prometheus.metadata[0].name
+            name = kubernetes_config_map_v1.prometheus.metadata[0].name
           }
         }
 
         volume {
           name = "prometheus-data"
           persistent_volume_claim {
-            claim_name = kubernetes_persistent_volume_claim.prometheus.metadata[0].name
+            claim_name = kubernetes_persistent_volume_claim_v1.prometheus.metadata[0].name
           }
         }
 
         volume {
           name = "prometheus-rules"
           config_map {
-            name = kubernetes_config_map.prometheus_rules.metadata[0].name
+            name = kubernetes_config_map_v1.prometheus_rules.metadata[0].name
           }
         }
       }
@@ -277,10 +277,10 @@ resource "kubernetes_deployment" "prometheus" {
   # wait_for_rollout = false
 }
 
-resource "kubernetes_service" "prometheus" {
+resource "kubernetes_service_v1" "prometheus" {
   metadata {
     name      = "prometheus"
-    namespace = kubernetes_namespace.namespace.metadata[0].name
+    namespace = kubernetes_namespace_v1.namespace.metadata[0].name
     labels    = var.labels
   }
 

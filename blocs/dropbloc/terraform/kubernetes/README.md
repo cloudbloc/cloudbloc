@@ -1,5 +1,7 @@
 # 🧊 **Dropbloc Nextcloud (Homelab / On-Prem Edge Module)**
 
+> **Existing state:** Read the [Kubernetes v1 migration guide](../../../../docs/kubernetes-v1.md) before changing module pins. Terraform 1.7+ is required.
+
 A production-ready, self-hosted **Nextcloud** module designed for:
 
 * Homelabs (Local PC, NUC, Lenovo Tiny)

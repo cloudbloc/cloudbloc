@@ -11,12 +11,12 @@ run "promote_workload" {
   command = plan
 
   plan_options {
-    target = [kubernetes_deployment.app]
+    target = [kubernetes_deployment_v1.app]
   }
 
   assert {
     condition = alltrue([
-      for container in kubernetes_deployment.app.spec[0].template[0].spec[0].container :
+      for container in kubernetes_deployment_v1.app.spec[0].template[0].spec[0].container :
       container.image == var.image &&
       container.port[0].container_port == var.container_port &&
       tomap({ for pair in container.env : pair.name => pair.value }) == var.env

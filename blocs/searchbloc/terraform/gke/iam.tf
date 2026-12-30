@@ -10,7 +10,7 @@ resource "google_storage_bucket_iam_member" "admin" {
   member = "serviceAccount:${google_service_account.backups.email}"
 }
 
-resource "kubernetes_service_account" "backup" {
+resource "kubernetes_service_account_v1" "backup" {
   metadata {
     name      = "${var.app_name}-backup"
     namespace = var.namespace
@@ -25,5 +25,5 @@ resource "kubernetes_service_account" "backup" {
 resource "google_service_account_iam_member" "wi_bind" {
   service_account_id = google_service_account.backups.name
   role               = "roles/iam.workloadIdentityUser"
-  member             = "serviceAccount:${var.project_id}.svc.id.goog[${var.namespace}/${kubernetes_service_account.backup.metadata[0].name}]"
+  member             = "serviceAccount:${var.project_id}.svc.id.goog[${var.namespace}/${kubernetes_service_account_v1.backup.metadata[0].name}]"
 }

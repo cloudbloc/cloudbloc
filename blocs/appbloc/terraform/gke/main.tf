@@ -2,27 +2,27 @@ locals {
   env_checksum = sha256(jsonencode(var.env))
 }
 
-resource "kubernetes_namespace" "namespace" {
+resource "kubernetes_namespace_v1" "namespace" {
   metadata {
     name = var.namespace
   }
 }
 
-resource "kubernetes_config_map" "web_html" {
+resource "kubernetes_config_map_v1" "web_html" {
   count = var.enable_static_html ? 1 : 0
   metadata {
     name      = "web-html"
-    namespace = kubernetes_namespace.namespace.metadata[0].name
+    namespace = kubernetes_namespace_v1.namespace.metadata[0].name
   }
   data = {
     "index.html" = file(var.html_path)
   }
 }
 
-resource "kubernetes_deployment" "app" {
+resource "kubernetes_deployment_v1" "app" {
   metadata {
     name      = var.app_name
-    namespace = kubernetes_namespace.namespace.metadata[0].name
+    namespace = kubernetes_namespace_v1.namespace.metadata[0].name
     labels    = var.labels
   }
 
@@ -102,7 +102,7 @@ resource "kubernetes_deployment" "app" {
         }
 
         dynamic "volume" {
-          for_each = var.enable_static_html ? [kubernetes_config_map.web_html[0].metadata[0].name] : []
+          for_each = var.enable_static_html ? [kubernetes_config_map_v1.web_html[0].metadata[0].name] : []
           content {
             name = "html"
             config_map {
@@ -126,10 +126,10 @@ resource "kubernetes_deployment" "app" {
   }
 }
 
-resource "kubernetes_service" "web" {
+resource "kubernetes_service_v1" "web" {
   metadata {
     name      = "${var.app_name}-svc"
-    namespace = kubernetes_namespace.namespace.metadata[0].name
+    namespace = kubernetes_namespace_v1.namespace.metadata[0].name
     annotations = {
       "cloud.google.com/neg" = jsonencode({ ingress = true })
     }

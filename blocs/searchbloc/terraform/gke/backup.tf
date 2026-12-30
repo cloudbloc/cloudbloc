@@ -23,7 +23,7 @@ resource "kubernetes_cron_job_v1" "meili_backup" {
             labels = local.common_labels
           }
           spec {
-            service_account_name = kubernetes_service_account.backup.metadata[0].name
+            service_account_name = kubernetes_service_account_v1.backup.metadata[0].name
             restart_policy       = "OnFailure"
 
             # Make sure we can read Meili’s PVC (matches your Deployment)
@@ -57,7 +57,7 @@ resource "kubernetes_cron_job_v1" "meili_backup" {
             volume {
               name = "data"
               persistent_volume_claim {
-                claim_name = kubernetes_persistent_volume_claim.data.metadata[0].name
+                claim_name = kubernetes_persistent_volume_claim_v1.data.metadata[0].name
               }
             }
           }

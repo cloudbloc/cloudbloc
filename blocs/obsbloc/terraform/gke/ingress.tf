@@ -32,7 +32,7 @@ resource "kubernetes_manifest" "obsbloc_frontendconfig" {
     kind       = "FrontendConfig"
     metadata = {
       name      = "obsbloc-frontendconfig"
-      namespace = kubernetes_namespace.namespace.metadata[0].name
+      namespace = kubernetes_namespace_v1.namespace.metadata[0].name
     }
     spec = {
       redirectToHttps = {
@@ -47,7 +47,7 @@ resource "kubernetes_manifest" "obsbloc_frontendconfig" {
 resource "kubernetes_ingress_v1" "grafana" {
   metadata {
     name      = "${var.app_name}-ingress"
-    namespace = kubernetes_namespace.namespace.metadata[0].name
+    namespace = kubernetes_namespace_v1.namespace.metadata[0].name
     annotations = merge(
       local.base_annotations,
       local.armor_annotation,
@@ -58,7 +58,7 @@ resource "kubernetes_ingress_v1" "grafana" {
   spec {
     default_backend {
       service {
-        name = kubernetes_service.grafana.metadata[0].name
+        name = kubernetes_service_v1.grafana.metadata[0].name
         port {
           number = 80
         }
@@ -75,7 +75,7 @@ resource "kubernetes_ingress_v1" "grafana" {
             path_type = "Prefix"
             backend {
               service {
-                name = kubernetes_service.grafana.metadata[0].name
+                name = kubernetes_service_v1.grafana.metadata[0].name
                 port { number = 80 }
               }
             }

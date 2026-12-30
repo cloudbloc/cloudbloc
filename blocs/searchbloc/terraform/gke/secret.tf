@@ -1,4 +1,4 @@
-resource "kubernetes_secret" "meili" {
+resource "kubernetes_secret_v1" "meili" {
   metadata {
     name      = "${var.app_name}-secrets"
     namespace = var.namespace

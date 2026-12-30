@@ -21,7 +21,7 @@ resource "kubernetes_manifest" "frontend_config" {
     kind       = "FrontendConfig"
     metadata = {
       name      = "${var.app_name}-frontend"
-      namespace = kubernetes_namespace.namespace.metadata[0].name
+      namespace = kubernetes_namespace_v1.namespace.metadata[0].name
     }
     spec = {
       redirectToHttps = {
@@ -64,7 +64,7 @@ resource "google_dns_record_set" "a_records" {
 resource "kubernetes_ingress_v1" "web" {
   metadata {
     name      = "${var.app_name}-ingress"
-    namespace = kubernetes_namespace.namespace.metadata[0].name
+    namespace = kubernetes_namespace_v1.namespace.metadata[0].name
     annotations = merge(
       local.base_annotations,
       local.armor_annotation,
@@ -75,7 +75,7 @@ resource "kubernetes_ingress_v1" "web" {
   spec {
     default_backend {
       service {
-        name = kubernetes_service.web.metadata[0].name
+        name = kubernetes_service_v1.web.metadata[0].name
         port {
           number = 80
         }
@@ -92,7 +92,7 @@ resource "kubernetes_ingress_v1" "web" {
             path_type = "ImplementationSpecific"
             backend {
               service {
-                name = kubernetes_service.web.metadata[0].name
+                name = kubernetes_service_v1.web.metadata[0].name
                 port {
                   number = 80
                 }
