@@ -7,7 +7,7 @@ import re
 
 
 class Cloudflare:
-    def __init__(self, account: str):
+    def __init__(self, account: str = ""):
         self.account = account
         self.token = os.environ.get("CLOUDFLARE_API_TOKEN")
         if not self.token or not self.token.isascii() or not self.token.isprintable():
@@ -33,6 +33,29 @@ class Cloudflare:
             raise ValueError("Cloudflare request failed. Check remote state before retrying.") from None
         finally:
             connection.close()
+
+    def discover(self, hostname: str) -> dict:
+        """Look up the most specific active zone visible to the operator."""
+        if not re.fullmatch(r"[a-z0-9.-]{1,253}", hostname):
+            raise ValueError("Invalid hostname.")
+        labels = hostname.split(".")
+        for index in range(1, len(labels) - 1):
+            name = ".".join(labels[index:])
+            zones = self.request(f"/zones?name={name}&status=active")
+            if not zones:
+                continue
+            if len(zones) != 1 or zones[0]["name"] != name:
+                raise ValueError("Ambiguous Cloudflare zone. Supply explicit IDs.")
+            zone = zones[0]
+            account = zone["account"]["id"]
+            if not re.fullmatch("[a-f0-9]{32}", account):
+                raise ValueError("Invalid account ID.")
+            org = self.request(f"/accounts/{account}/access/organizations")
+            match = re.fullmatch(r"([a-z0-9-]+)\.cloudflareaccess\.com", org["auth_domain"])
+            if not match:
+                raise ValueError("Cannot identify the Zero Trust team. Supply explicit settings.")
+            return dict(account=account, zone=zone["id"], team=match[1])
+        raise ValueError("No matching active Cloudflare zone visible to this token.")
 
     def check_hostname(self, zone: str, hostname: str, *, fresh: bool) -> None:
         info = self.request(f"/zones/{zone}")

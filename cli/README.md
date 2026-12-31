@@ -10,6 +10,40 @@ For a disposable sample run `./cli/cloudbloc demo` and then
 `./cli/cloudbloc demo --stop` in the same directory. It has a separate Compose
 project and ignores cloudbloc.json. Use `demo --dry-run` to print the manifest.
 
+## Set up a private Agentbloc gateway
+
+Use Cloudbloc for both app and gateway projects. From a fresh directory
+with the CLI installed, replace the example hostname with a new subdomain.
+
+```sh
+cloudbloc init
+cloudbloc add agentbloc --hostname agent.example.com
+cloudbloc adapter add inventory --typed
+cloudbloc inspect agentbloc --json
+cloudbloc plan
+```
+
+These commands run locally. The generated inventory adapter uses synthetic
+records. Edit its code and test under `cloudbloc-agentbloc/adapters/inventory/`.
+Run `cloudbloc adapter test` to build images and test the adapters in isolated
+Docker containers. The bundled Agentbloc CLI runs from this checkout.
+You do not need a second CLI installation.
+
+For Agentbloc, plan shows **offline intent**. Inspection reports local progress,
+a suggested command as an argument list, and whether an operator is needed.
+`verified_live` is false. A saved setup record cannot establish live health.
+Stop for review when `suggested_command` is null. Keep operator credentials
+outside agent environments.
+
+After reviewing [requirements and recovery](../blocs/agentbloc/CLI.md#guided-deployment),
+an operator runs `cloudbloc deploy`. This can issue credentials and create
+infrastructure. The first rollout is disabled. Verify denial before enabling.
+
+If both products are registered, specify one at a time, for example
+`cloudbloc plan agentbloc` and `cloudbloc deploy appbloc`. Agentbloc targets
+local K3s even if Appbloc uses Cloud Run. Registering both does not grant
+access to the app or automatically wire their permissions together.
+
 ## Run an app from source
 
 The deployment command is now `cloudbloc deploy`. Replace the old `up`

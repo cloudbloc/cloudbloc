@@ -39,6 +39,60 @@ class Adapter(Toolkit):
 
 When the adapter starts, each decorator stores the schema, docstring and callable on that instance. It returns the original function. Required arguments must match its signature. The same sidecar and schema validation serve both styles. A call to inventory_count with a numeric sku fails before count runs. Authorization, record ownership and retry rules still belong in the adapter or its backend.
 
+## Guided deployment
+
+For new projects use the [Cloudbloc commands](../../cli/README.md#set-up-a-private-agentbloc-gateway).
+This section describes the managed workflow. The standalone commands below
+remain available for adapter development and existing installations.
+
+Use a trusted Linux host, local Docker, Terraform 1.7+, a single local K3s
+node with permission to use kubectl and ctr, and an unused dedicated hostname.
+The operator must be able to create and read namespaces and Secrets. Verify
+the selected cluster and check for overlapping Access policies before starting.
+Settings, local Terraform state, and private invitation files live under
+`cloudbloc-agentbloc/`. Back up that directory securely. Keep agentbloc.json
+and .agentbloc out of version control and external build contexts.
+
+1. Supply the operator token described below. For discovery, also allow zone
+   listing and Zero Trust organization reads. The CLI looks up the closest
+   matching active zone visible to the token and reads the team's auth domain.
+   Alternatively, set all three fields (account, zone and team) manually.
+2. Run `cloudbloc deploy agentbloc`. Review the selected hostname and team.
+   The CLI checks namespace availability, then runs the two bootstrap
+   confirmations below. The token can remain active if you cancel later.
+3. Review the namespace prompt. Cloudbloc creates the namespace and two
+   Secrets using stdin. It verifies ownership on retry and refuses to adopt
+   unmanaged resources or overwrite changed credentials. Provide any extra
+   adapter Secrets separately. Review the DNS and ingress plan before confirming.
+4. The first rollout must complete with enabled false. Verify the disabled
+   endpoint denies requests and the Access policy selects only the intended
+   service token. Set enabled to true in `cloudbloc-agentbloc/agentbloc.json`
+   and deploy again. Verify discovery, a synthetic read and invalid-credential
+   denial. A successful rollout alone cannot establish external access.
+
+If a step fails, inspect the private records and the live target before
+retrying. No automatic infrastructure deletion occurs. Do not run manual
+Secret installation alongside this workflow or point it at an existing
+gateway. Use the existing manual commands for older installations.
+
+### Rotate the Cloudflare Access client secret
+
+```sh
+cloudbloc rotate agentbloc
+cloudbloc rotate agentbloc --apply --grace-minutes 15
+```
+
+The first command previews locally. The second checks the remote service
+identity, requests hostname confirmation and [rotates the client secret](https://developers.cloudflare.com/api/zero-trust/access/service-tokens/methods/rotate/).
+Use 0 for immediate expiry of the previous secret or 1–60 minutes for a
+handoff. Update the authorized client's HTTP secret securely using the new
+private client.json and verify access before the old secret expires.
+This does not rotate the independent gateway bearer credential or tunnel
+token, renew the service token lifetime, or update client devices.
+If rotation is interrupted, check the service identity and client file before
+reconciling .agentbloc/bootstrap/rotation.pending. Treat a lost response as
+an uncertain rotation and recover in Cloudflare before clearing the marker.
+
 ## Bootstrap Cloudflare
 
 Use this path for a **fresh** dedicated hostname and one machine identity.

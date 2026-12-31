@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Run an HTTP app from local source or a pinned image. Cloud Run requires a published digest."""
+"""Manage an HTTP app or a private Agentbloc gateway."""
 
 import argparse
 import os
 import subprocess
 import sys
 
+import agent_commands
 import cloud_run
 import configuration
 import deployment
@@ -31,7 +32,9 @@ def main() -> None:
     targets.add_argument("--local", action="store_true")
     targets.add_argument("--gcp", action="store_true")
     add = commands.add_parser("add", help="Register a workload")
-    add.add_argument("product", choices=["appbloc"])
+    add.add_argument("product", choices=["appbloc", "agentbloc"])
+    add.add_argument("--hostname")
+    add.add_argument("--namespace")
     add.add_argument("--name")
     image = add.add_mutually_exclusive_group()
     image.add_argument("--image", help="Container image pinned by digest")
@@ -39,12 +42,13 @@ def main() -> None:
     add.add_argument("--port", type=int, default=None)
     add.add_argument("--health", default="/")
     inspect = commands.add_parser("inspect", help="Explain the effective workload without deploying")
-    inspect.add_argument("product", choices=["appbloc"])
+    inspect.add_argument("product", choices=["appbloc", "agentbloc"])
     inspect.add_argument("--json", action="store_true")
     plan = commands.add_parser("plan")
     plan.add_argument("--offline", action="store_true", help="Show intent without contacting providers")
     publish = commands.add_parser("publish", help="Upload the healthy local release without applying Terraform")
     deploy = commands.add_parser("deploy", help="Deploy the configured workload")
+    agent_commands.register(commands, plan, deploy)
     deployments = [plan, publish, commands.add_parser("render"), deploy, commands.add_parser("down")]
     for command in [init, *deployments]:
         command.add_argument("--project", help="GCP project ID, also selects Cloud Run")
@@ -53,6 +57,8 @@ def main() -> None:
         if command is not init:
             command.add_argument("--local-port", type=int, default=8080)
     args = parser.parse_args()
+    if agent_commands.dispatch(args):
+        return
     if args.action == "doctor":
         doctor.check(args.gcp)
         if not args.gcp:

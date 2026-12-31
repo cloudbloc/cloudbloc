@@ -71,6 +71,10 @@ class SourceTests(unittest.TestCase):
         for name in (".dockerignore", ".env", ".env.local", "credentials.json", "id.key", "main.tfstate"):
             Path(name).touch()
         (project.workspace() / "secret").touch()
+        for directory in (".agentbloc", "cloudbloc-agentbloc"):
+            Path(directory).mkdir()
+            (Path(directory) / "client.json").write_text("synthetic")
+        Path("agentbloc.json").touch()
         Path("overrides").mkdir()
         Path("overrides/appbloc.json").write_text("{}")
         Path("overrides/other").touch()

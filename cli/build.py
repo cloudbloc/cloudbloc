@@ -16,6 +16,7 @@ def build_image() -> str:
         context = Path(tmp) / "source"
         ignore = shutil.ignore_patterns(
             ".git", ".cloudbloc", "cloudbloc.json", ".terraform", "*.tfstate*",
+            ".agentbloc", "agentbloc.json", "cloudbloc-agentbloc",
             "*.tfvars*", ".env", ".env.*", ".ssh", ".aws", ".kube", "credentials.json", "*.pem", "*.key", ".venv", "__pycache__",
         )
         shutil.copytree(".", context, symlinks=True, ignore=ignore)
