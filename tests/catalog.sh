@@ -26,4 +26,10 @@ while read -r module; do
 done < "$work/modules"
 
 python3 tests/validate_roots.py
+bootstrap="$work/agentbloc-bootstrap"
+mkdir "$bootstrap"
+cp -r blocs/agentbloc/bootstrap/cloudflare/. "$bootstrap/"
+terraform -chdir="$bootstrap" init -backend=false -input=false -no-color >/dev/null
+terraform -chdir="$bootstrap" validate -no-color
+terraform -chdir="$bootstrap" test -no-color
 python3 -B -m unittest discover -s blocs/agentbloc/cli
