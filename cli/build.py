@@ -19,6 +19,10 @@ def build_image() -> str:
             "*.tfvars*", ".env", ".env.*", ".ssh", ".aws", ".kube", "credentials.json", "*.pem", "*.key", ".venv", "__pycache__",
         )
         shutil.copytree(".", context, symlinks=True, ignore=ignore)
+        # Keep deployment metadata out of images without following a project symlink.
+        overrides = context / "overrides"
+        if overrides.is_dir() and not overrides.is_symlink():
+            (overrides / "appbloc.json").unlink(missing_ok=True)
         iid = Path(tmp) / "image.id"
         subprocess.run(
             ["docker", "build", "--builder", "default", "--load", "--iidfile", str(iid), str(context)],

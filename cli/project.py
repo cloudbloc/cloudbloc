@@ -8,6 +8,7 @@ from pathlib import Path
 CONFIG = Path("cloudbloc.json")
 WORK = Path(".cloudbloc")
 ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_MEMORY_MIB = 512
 DEMO = "docker.io/library/nginx@sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce"
 IMAGE = r"[a-z0-9][a-z0-9./_-]*@sha256:[a-f0-9]{64}"
 
@@ -18,9 +19,10 @@ class Workload:
     image: str
     container_port: int
     health_path: str = "/"
+    memory_mib: int = DEFAULT_MEMORY_MIB
 
     def __post_init__(self) -> None:
-        validate_http(self.app_name, self.container_port, self.health_path)
+        validate_http(self.app_name, self.container_port, self.health_path, self.memory_mib)
         if not re.fullmatch(IMAGE, self.image):
             raise ValueError("Use an image pinned by digest, like nginx@sha256:…")
 
@@ -31,14 +33,17 @@ class SourceApp:
     container_port: int
     health_path: str
     dockerfile: str
+    memory_mib: int = DEFAULT_MEMORY_MIB
 
     def __post_init__(self) -> None:
-        validate_http(self.app_name, self.container_port, self.health_path)
+        validate_http(self.app_name, self.container_port, self.health_path, self.memory_mib)
         if self.dockerfile != "Dockerfile":
             raise ValueError("Only the project root Dockerfile is supported.")
 
 
-def validate_http(app_name: str, container_port: int, health_path: str) -> None:
+def validate_http(app_name: str, container_port: int, health_path: str, memory_mib: int) -> None:
+    if type(memory_mib) is not int or memory_mib not in (512, 1024, 2048):
+        raise ValueError("Use memory_mib of 512, 1024 or 2048.")
     if not re.fullmatch(r"[a-z][a-z0-9-]{0,24}[a-z0-9]", app_name):
         raise ValueError("Use a lowercase application name of 2–26 characters.")
     if type(container_port) is not int or not 1 <= container_port <= 65535:
@@ -82,6 +87,9 @@ def add(app: Workload | SourceApp) -> None:
     if "appbloc" in data:
         raise ValueError("Already configured. Edit cloudbloc.json to update the image.")
     data["appbloc"] = asdict(app)
+    # Leave inherited memory out of the project. Release records retain the resolved value.
+    if app.memory_mib == DEFAULT_MEMORY_MIB:
+        del data["appbloc"]["memory_mib"]
     CONFIG.write_text(json.dumps(data, indent=2) + "\n")
 
 

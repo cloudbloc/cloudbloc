@@ -53,7 +53,7 @@ class PromotionTests(unittest.TestCase):
     def test_cli_stops_over_budget_before_upload(self):
         self.config["promotion"]["usage"] = dict(monthly_requests=1000000, active_seconds=10, budget_usd="0")
         project.CONFIG.write_text(json.dumps(self.config))
-        result = subprocess.run([CLI, "up", "--project", "example-project"], text=True,
+        result = subprocess.run([CLI, "deploy", "--project", "example-project"], text=True,
                                 capture_output=True, env=dict(os.environ, PATH=str(Path.cwd()) + ":/usr/bin"))
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("exceeds", result.stderr)
@@ -77,6 +77,9 @@ class PromotionTests(unittest.TestCase):
 
     @patch("promotion.push")
     def test_never_upload_untested_configuration(self, push):
+        resized = project.SourceApp("notes", 8080, "/healthz", "Dockerfile", memory_mib=1024)
+        with self.assertRaisesRegex(ValueError, "cloudbloc deploy locally"):
+            promotion.resolve(resized, self.cloud, "apps", publish=True)
         changed = project.SourceApp("notes", 8080, "/", "Dockerfile")
         with self.assertRaises(ValueError):
             promotion.resolve(changed, self.cloud, "apps", publish=True)
@@ -155,7 +158,7 @@ elif args[:2] != ["image", "tag"]:
 """)
             tool.chmod(0o700)
         env = {"PATH": str(tools), "DOCKER_HOST": "unix:///var/run/docker.sock"}
-        command = [sys.executable, CLI, "up", "--project", "example-project"]
+        command = [sys.executable, CLI, "deploy", "--project", "example-project"]
         for answer in ("publish\nstop\n", "stop\n"):
             result = subprocess.run(command, env=env, input=answer, capture_output=True, text=True)
             self.assertNotEqual(result.returncode, 0)

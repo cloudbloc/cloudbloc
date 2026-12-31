@@ -57,7 +57,7 @@ def resolve(app: SourceApp, cloud: dict, repository: str | None, *, publish: boo
         raise ValueError("Refusing a linked deployment workspace.")
     release = read_release(WORK / "source-release.json")
     if not release or release.app != app:
-        raise ValueError("Run cloudbloc up locally with these settings before promoting.")
+        raise ValueError("Run cloudbloc deploy locally with these settings before promoting.")
     destination = f"{cloud['region']}-docker.pkg.dev/{cloud['project_id']}/{repository}/{app.app_name}"
     receipt = WORK / "published.json"
     identity = {"source": release.image, "destination": destination}
@@ -74,4 +74,4 @@ def resolve(app: SourceApp, cloud: dict, repository: str | None, *, publish: boo
         raise ValueError("Run cloudbloc publish --project PROJECT for this release before planning.")
     if not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
         raise ValueError("Invalid publication receipt.")
-    return Workload(app.app_name, f"{destination}@{digest}", app.container_port, app.health_path)
+    return Workload(app.app_name, f"{destination}@{digest}", app.container_port, app.health_path, app.memory_mib)

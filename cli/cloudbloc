@@ -7,6 +7,7 @@ import subprocess
 import sys
 
 import cloud_run
+import configuration
 import deployment
 import detection
 import doctor
@@ -37,10 +38,14 @@ def main() -> None:
     image.add_argument("--demo", action="store_true", help="Use a pinned Nginx sample")
     add.add_argument("--port", type=int, default=None)
     add.add_argument("--health", default="/")
+    inspect = commands.add_parser("inspect", help="Explain the effective workload without deploying")
+    inspect.add_argument("product", choices=["appbloc"])
+    inspect.add_argument("--json", action="store_true")
     plan = commands.add_parser("plan")
     plan.add_argument("--offline", action="store_true", help="Show intent without contacting providers")
     publish = commands.add_parser("publish", help="Upload the healthy local release without applying Terraform")
-    deployments = [plan, publish, commands.add_parser("render"), commands.add_parser("up"), commands.add_parser("down")]
+    deploy = commands.add_parser("deploy", help="Deploy the configured workload")
+    deployments = [plan, publish, commands.add_parser("render"), deploy, commands.add_parser("down")]
     for command in [init, *deployments]:
         command.add_argument("--project", help="GCP project ID, also selects Cloud Run")
         command.add_argument("--region", default="us-central1")
@@ -60,7 +65,7 @@ def main() -> None:
             return
         if not args.stop:
             doctor.check()
-        local.run("down" if args.stop else "up", app, args.port, demo=True)
+        local.run("down" if args.stop else "deploy", app, args.port, demo=True)
         return
     if args.action == "add":
         if not args.demo and args.image is None:
@@ -74,9 +79,12 @@ def main() -> None:
         port = 80 if args.demo else (8080 if args.port is None else args.port)
         project.add(project.Workload(args.name or "demo", image, port, args.health))
         return
-    if (args.enable_apis or args.region != "us-central1") and not args.project:
-        parser.error("Set region and API ownership together with --project")
-    cloud = project.cloud_settings(args.project, args.region, args.enable_apis) if args.project else None
+    cloud = None
+    if args.action != "inspect":
+        if (args.enable_apis or args.region != "us-central1") and not args.project:
+            parser.error("Set region and API ownership together with --project")
+        if args.project:
+            cloud = project.cloud_settings(args.project, args.region, args.enable_apis)
     if args.action == "init":
         if args.gcp != bool(cloud):
             parser.error("Use --gcp with --project or --local without it.")
@@ -85,8 +93,11 @@ def main() -> None:
     config, default = project.settings()
     if "appbloc" not in config:
         parser.error("Run cloudbloc add appbloc first.")
-    spec = config["appbloc"]
-    app = project.SourceApp(**spec) if "dockerfile" in spec else project.Workload(**spec)
+    resolved = configuration.resolve(config["appbloc"])
+    if args.action == "inspect":
+        print(resolved.describe(machine=args.json))
+        return
+    app = resolved.app
     cloud = cloud or default
     if args.action == "publish" and (not cloud or not isinstance(app, project.SourceApp)):
         parser.error("Publish requires a local source app and --project.")
@@ -99,7 +110,7 @@ def main() -> None:
     if args.action == "down":
         parser.error("Cloud destruction is not supported.")
     options = promotion.Options.parse(config.get("promotion", {}))
-    cost = options.usage.check(cloud["region"]) if options.usage else None
+    cost = options.usage.check(cloud["region"], app.memory_mib) if options.usage else None
     if args.action == "plan" and args.offline:
         print(cloud_run.preview(app, cloud, options.state_bucket, cost))
         return
@@ -107,7 +118,7 @@ def main() -> None:
         print(cost)
     if isinstance(app, project.SourceApp):
         cloud_run.check_target(app, cloud, options.state_bucket)
-        app = promotion.resolve(app, cloud, options.repository, publish=args.action in {"up", "publish"})
+        app = promotion.resolve(app, cloud, options.repository, publish=args.action in {"deploy", "publish"})
         print(f"Published image {app.image}")
         if args.action == "publish":
             return

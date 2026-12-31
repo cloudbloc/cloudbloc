@@ -7,5 +7,6 @@ module "appbloc" {
   image                   = var.image
   container_port          = var.container_port
   health_path             = var.health_path
+  memory_mib              = var.memory_mib
   manage_project_services = var.manage_project_services
 }

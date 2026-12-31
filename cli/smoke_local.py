@@ -40,14 +40,14 @@ def exercise(app: Path) -> None:
     record = app / ".cloudbloc/source-release.json"
     started = time.monotonic()
     try:
-        run("up", "--local-port", port)
+        run("deploy", "--local-port", port)
         print(f"First start in {time.monotonic() - started:.1f}s", flush=True)
         server.write_text(source.replace("Hello from", "Updated"))
-        run("up", "--local-port", port)
+        run("deploy", "--local-port", port)
         verify()
         previous = json.loads(record.read_text())
         server.write_text(source.replace("/healthz", "/missing"))
-        failed = run("up", "--local-port", port, check=False)
+        failed = run("deploy", "--local-port", port, check=False)
         if not failed.returncode or "Restored previous healthy release" not in failed.stderr:
             raise RuntimeError(f"Expected verified rollback. {failed.stderr[-500:]}")
         verify()

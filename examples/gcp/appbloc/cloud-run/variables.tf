@@ -1,3 +1,7 @@
+variable "memory_mib" {
+  type    = number
+  default = 512
+}
 variable "project_id" { type = string }
 variable "region" { type = string }
 variable "app_name" { type = string }

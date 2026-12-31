@@ -29,7 +29,7 @@ resource "google_cloud_run_v2_service" "app" {
       ports { container_port = var.container_port }
       resources {
         cpu_idle = true
-        limits   = { cpu = "1", memory = "512Mi" }
+        limits   = { cpu = "1", memory = "${var.memory_mib}Mi" }
       }
       startup_probe {
         http_get {
