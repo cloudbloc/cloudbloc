@@ -14,6 +14,7 @@ import detection
 import doctor
 import local
 import lockfile
+import profiles
 import project
 import promotion
 
@@ -21,8 +22,11 @@ import promotion
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
+    profiles.register(commands)
     diagnostics = commands.add_parser("doctor", help="Check local tooling without deploying")
     diagnostics.add_argument("--gcp", action="store_true", help="Check Terraform instead of Docker")
+    diagnostics.add_argument("--env")
+    diagnostics.add_argument("--json", action="store_true")
     demo = commands.add_parser("demo", help="Run a separate loopback-only Nginx example")
     demo.add_argument("--port", type=int, default=8080)
     mode = demo.add_mutually_exclusive_group()
@@ -53,10 +57,11 @@ def main() -> None:
     deployments = [plan, publish, commands.add_parser("render"), deploy, commands.add_parser("down")]
     for command in [init, *deployments]:
         command.add_argument("--project", help="GCP project ID, also selects Cloud Run")
-        command.add_argument("--region", default="us-central1")
+        command.add_argument("--region")
         command.add_argument("--enable-apis", action="store_true", help="Own Run and IAM API activation")
         if command is not init:
-            command.add_argument("--local-port", type=int, default=8080)
+            command.add_argument("--env")
+            command.add_argument("--local-port", type=int)
     commands.add_parser("lock", help="Record installed components for this project")
     diff = commands.add_parser("diff", help="Compare installed components with cloudbloc.lock")
     upgrade = commands.add_parser("upgrade", help="Review and accept installed components")
@@ -67,11 +72,31 @@ def main() -> None:
     if args.action in {"lock", "diff", "upgrade"}:
         lockfile.run(args)
         return
-    if args.action in {"plan", "deploy", "publish", "render", "adapter", "rotate", "add", "down"}:
+    if args.action in {"plan", "deploy", "publish", "render", "adapter", "rotate", "add", "down", "env"}:
         lockfile.enforce()
+    if args.action == "env":
+        profiles.manage(args)
+        return
+    if args.action == "doctor" and args.env is not None:
+        if args.gcp:
+            parser.error("Use --env without --gcp.")
+        config, _ = project.settings()
+        profiles.check(profiles.select(args, config), config, args.json)
+        return
+    profile = None
+    if args.action in {"plan", "deploy", "publish", "render", "down", "rotate"}:
+        profile = profiles.select(args, project.settings()[0])
+        if profile:
+            args.product = profile.product
+        if args.action != "rotate" and args.local_port is None:
+            args.local_port = profile.port if profile else 8080
+    if hasattr(args, "region") and args.region is None:
+        args.region = "us-central1"
     if agent_commands.dispatch(args):
         return
     if args.action == "doctor":
+        if args.json:
+            parser.error("Use --json with --env.")
         doctor.check(args.gcp)
         if not args.gcp:
             print("Docker is reachable and Compose supports --wait.")
@@ -116,7 +141,7 @@ def main() -> None:
         print(resolved.describe(machine=args.json))
         return
     app = resolved.app
-    cloud = cloud or default
+    cloud = profile.cloud if profile else cloud or default
     if args.action == "publish" and (not cloud or not isinstance(app, project.SourceApp)):
         parser.error("Publish requires a local source app and --project.")
     if not cloud:

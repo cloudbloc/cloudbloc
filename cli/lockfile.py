@@ -57,7 +57,7 @@ def read() -> dict | None:
     if not LOCK.exists():
         return None
     try:
-        data = json.loads(LOCK.read_text(), object_pairs_hook=configuration.unique_fields)
+        data = json.loads(LOCK.read_text(), object_pairs_hook=project.unique_fields)
         parts = data["components"]
         valid = (
             set(data) == {"schema", "components", "defaults"}

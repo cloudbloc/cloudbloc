@@ -68,9 +68,18 @@ def initialize(cloud: dict | None) -> None:
         config.write("\n")
 
 
+def unique_fields(pairs: list[tuple[str, object]]) -> dict:
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"Duplicate field {key}.")
+        result[key] = value
+    return result
+
+
 def settings() -> tuple[dict, dict | None]:
-    data = json.loads(CONFIG.read_text())
-    if not isinstance(data, dict) or set(data) - {"gcp", "appbloc", "agentbloc", "promotion"}:
+    data = json.loads(CONFIG.read_text(), object_pairs_hook=unique_fields)
+    if not isinstance(data, dict) or set(data) - {"gcp", "appbloc", "agentbloc", "promotion", "environments"}:
         raise ValueError("Unsupported project setting.")
     if "agentbloc" in data and data["agentbloc"] is not True:
         raise ValueError("Expected agentbloc registration to be true.")
