@@ -40,8 +40,10 @@ def import_images(images: list[str]) -> None:
                        stdin=archive, check=True)
 
 
-def deploy(apply: bool) -> None:
+def deploy(apply: bool, *, expected: dict | None = None) -> None:
     config = settings()
+    if expected is not None and expected != config:
+        raise ValueError("Configuration changed. Review the target again.")
     namespace = config["namespace"]
     if not all(config["edge"].values()):
         raise ValueError("Complete the edge settings first.")

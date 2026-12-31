@@ -10,6 +10,8 @@ from pathlib import Path
 from bootstrap import bootstrap
 from build import tested_images
 from deploy import deploy
+from guided import inspect, onboard
+from rotation import rotate
 from project import CONFIG, add, initialize, invite, settings
 
 
@@ -19,6 +21,14 @@ def main() -> None:
     commands = parser.add_subparsers(dest="command", required=True)
     init = commands.add_parser("init", help="create a new project directory")
     init.add_argument("directory", type=Path, nargs="?", default=Path("agentbloc-project"))
+    init.add_argument("--hostname", default="")
+    init.add_argument("--namespace", default="agentbloc-demo")
+    status = commands.add_parser("inspect", help="show local setup progress without credentials")
+    status.add_argument("--json", action="store_true")
+    commands.add_parser("onboard", help="guided setup with interactive approvals for a managed project")
+    rotation = commands.add_parser("rotate", help="preview or rotate the Cloudflare Access client secret")
+    rotation.add_argument("--apply", action="store_true")
+    rotation.add_argument("--grace-minutes", type=int, default=15)
     adapter = commands.add_parser("add", help="generate a plugin and a test")
     adapter.add_argument("name")
     adapter.add_argument("--typed", action="store_true", help="generate class methods with @tool")
@@ -30,9 +40,15 @@ def main() -> None:
     commands.add_parser("invite", help="prepare private client and verifier files for one identity")
     args = parser.parse_args()
     if args.command == "init":
-        initialize(args.directory)
+        initialize(args.directory, args.hostname, args.namespace)
     elif not CONFIG.is_file():
         parser.error("Run inside an initialized Agentbloc project.")
+    elif args.command == "inspect":
+        inspect(args.json)
+    elif args.command == "onboard":
+        onboard()
+    elif args.command == "rotate":
+        rotate(args.apply, args.grace_minutes)
     elif args.command == "add":
         add(args.name, typed=args.typed)
     elif args.command == "test":

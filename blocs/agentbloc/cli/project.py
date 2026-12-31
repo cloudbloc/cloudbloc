@@ -14,18 +14,24 @@ LABEL = re.compile(r"[a-z][a-z0-9-]{0,38}[a-z0-9]|[a-z]")
 CONNECTOR = "docker.io/cloudflare/cloudflared@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4"
 
 
-def initialize(directory: Path) -> None:
+def initialize(directory: Path, hostname: str = "", namespace: str = "agentbloc-demo") -> None:
+    if not LABEL.fullmatch(namespace) or namespace == "default" or namespace.startswith("kube-"):
+        raise ValueError("Provide a dedicated namespace.")
+    if hostname and (hostname.count(".") < 2 or len(hostname) > 253 or
+                     not all(LABEL.fullmatch(part) for part in hostname.split("."))):
+        raise ValueError("Provide a dedicated lowercase hostname.")
     directory.mkdir()
     (directory / "adapters").mkdir()
     (directory / ".gitignore").write_text(".agentbloc/\nagentbloc.json\n__pycache__/\n")
     config = {
-        "namespace": "agentbloc-demo",
+        "namespace": namespace,
         "enabled": False,
         "edge": dict.fromkeys(["account", "zone", "hostname", "tunnel", "audience", "team"], ""),
         "connector_image": CONNECTOR,
     }
+    config["edge"]["hostname"] = hostname
     (directory / CONFIG).write_text(json.dumps(config, indent=2) + "\n")
-    print(f"Created {directory}. Enter that directory and run agentbloc add inventory.")
+    print(f"Created {directory}.")
 
 
 def add(name: str, *, typed: bool = False) -> None:

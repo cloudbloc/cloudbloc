@@ -1,5 +1,6 @@
 """Bootstrap a fresh, disabled gateway. Existing deployments keep their own state."""
 
+import copy
 import fcntl
 import json
 import os
@@ -19,14 +20,15 @@ RESOURCES = {"cloudflare_zero_trust_tunnel_cloudflared.gateway",
              "cloudflare_zero_trust_access_application.gateway"}
 
 
-def validate(config: dict) -> None:
+def validate(config: dict, *, allow_discovery: bool = False) -> None:
     edge = config["edge"]
     if config["enabled"] or edge["tunnel"] or edge["audience"] or (PRIVATE / "terraform").exists():
         raise ValueError("Bootstrap requires a fresh disabled project without a tunnel, audience or deploy state.")
-    if not all(re.fullmatch("[a-f0-9]{32}", edge[k]) for k in ("account", "zone")):
-        raise ValueError("Set edge.account and edge.zone to Cloudflare IDs.")
-    if not LABEL.fullmatch(edge["team"]) or len(edge["hostname"]) > 253 or edge["hostname"].count(".") < 2:
-        raise ValueError("Set edge.team and a dedicated subdomain in edge.hostname.")
+    if not allow_discovery or any(edge[k] for k in ("account", "zone", "team")):
+        if not all(re.fullmatch("[a-f0-9]{32}", edge[k]) for k in ("account", "zone")) or not LABEL.fullmatch(edge["team"]):
+            raise ValueError("Set account, zone and team together or leave all three blank for discovery.")
+    if len(edge["hostname"]) > 253 or edge["hostname"].count(".") < 2:
+        raise ValueError("Set a dedicated subdomain in edge.hostname.")
     if any(p.is_symlink() for p in (CONFIG, PRIVATE, STATE, INVITE, RECEIPT)):
         raise ValueError("Refusing linked project or bootstrap paths.")
     if any(key.startswith(("TF_CLI_ARGS", "TF_VAR_", "TF_LOG")) or key in
@@ -47,10 +49,15 @@ def save(path: Path, data: dict) -> None:
         pending.unlink(missing_ok=True)
 
 
-def identity(api: Cloudflare, config: dict) -> str:
-    # Persist a marker before POST. A lost response requires manual reconciliation.
+def target_identity(config: dict) -> dict:
     target = {key: config["edge"][key] for key in ("account", "zone", "hostname", "team")}
     target["namespace"] = config["namespace"]
+    return target
+
+
+def identity(api: Cloudflare, config: dict) -> str:
+    # Persist a marker before POST. A lost response requires manual reconciliation.
+    target = target_identity(config)
     if RECEIPT.exists():
         saved = json.loads(RECEIPT.read_text())
         if saved["target"] != target:
@@ -112,6 +119,9 @@ def provision(config: dict, api: Cloudflare) -> None:
     })
     if settings() != config:
         raise ValueError("Configuration changed during setup. Restore it before retrying.")
+    receipt = json.loads(RECEIPT.read_text())
+    receipt.update(tunnel=tunnel, audience=audience)
+    save(RECEIPT, receipt)
     edge.update(tunnel=tunnel, audience=audience)
     save(CONFIG, config)
     print("Access and tunnel prepared. Install gateway.json and tunnel.json as Secrets in the dedicated namespace.")
@@ -120,7 +130,7 @@ def provision(config: dict, api: Cloudflare) -> None:
 
 def bootstrap(apply: bool) -> None:
     config = settings()
-    validate(config)
+    validate(config, allow_discovery=True)
     host = config["edge"]["hostname"]
     print(f"Cloudflare bootstrap for {host} in namespace {config['namespace']}.")
     print("Issue or reuse a one-year service token, create a dedicated tunnel and a token-only Access app.")
@@ -129,11 +139,18 @@ def bootstrap(apply: bool) -> None:
     if not apply:
         print("Offline preview only. Use agentbloc bootstrap --apply for operator confirmation.")
         return
+    original = copy.deepcopy(config)
+    if not config["edge"]["account"]:
+        config["edge"].update(Cloudflare().discover(host))
+        validate(config)
+        print(f"Found team {config['edge']['team']} and zone ending in {config['edge']['zone'][-6:]}.")
     if input(f"Type {host} to authorize service token issuance before Terraform review: ") != host:
         raise ValueError("Cancelled before bootstrap.")
     STATE.mkdir(mode=0o700, parents=True, exist_ok=True)
     with (STATE / "bootstrap.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        if settings() != config:
+        if settings() != original:
             raise ValueError("Configuration changed. Review it again.")
+        if original != config:
+            save(CONFIG, config)
         provision(config, Cloudflare(config["edge"]["account"]))
