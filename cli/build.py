@@ -15,7 +15,7 @@ def build_image() -> str:
     with tempfile.TemporaryDirectory(dir=workspace()) as tmp:
         context = Path(tmp) / "source"
         ignore = shutil.ignore_patterns(
-            ".git", ".cloudbloc", "cloudbloc.json", ".terraform", "*.tfstate*",
+            ".git", ".cloudbloc", "cloudbloc.json", "cloudbloc.lock", ".terraform", "*.tfstate*",
             ".agentbloc", "agentbloc.json", "cloudbloc-agentbloc",
             "*.tfvars*", ".env", ".env.*", ".ssh", ".aws", ".kube", "credentials.json", "*.pem", "*.key", ".venv", "__pycache__",
         )
