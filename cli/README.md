@@ -128,6 +128,41 @@ the host binding. Both local and Cloud Run targets use the same settings.
 Changing them requires a successful local source deployment before promotion.
 Keep override files under version control and free of secrets.
 
+## Review installed updates offline
+
+After registering your workloads, run `cloudbloc lock` once and commit
+`cloudbloc.lock` in your project. Keep the corresponding trusted checkout
+revision available for rollback. After switching to a newer checkout, run:
+
+```sh
+cloudbloc upgrade --plan
+cloudbloc upgrade
+```
+
+The first command is read-only. Its alias `cloudbloc diff --json` gives
+automation the full component digests, a `changed` flag, Appbloc memory
+defaults and the names of preserved overrides. For example, a change from
+512 to 1024 MiB affects inherited memory. An explicit 2048 MiB override
+still wins. Review the checkout diff separately for implementation changes.
+
+The second command repeats the preview and asks you to type `upgrade`.
+It rechecks the report and replaces only the lock. Review the project
+diff and run your usual deployment plan separately. To decline, switch
+back to the previous checkout. To undo an accepted update, restore both
+the checkout and the matching lock.
+
+The lock covers the shared CLI, Appbloc Cloud Run Terraform when registered,
+and registered Agentbloc CLI, templates, gateway and deployment sources.
+Adding a second bloc requires accepting its fingerprint. A mismatch blocks
+add, adapter, plan, render, publish, deploy, rotate and down through this CLI.
+Inspection still uses the installed code. Projects without a lock remain
+unlocked, including if the file is deleted.
+
+This check assumes a trusted installation. It does not fetch releases,
+verify signatures, pin providers or images, or guard direct Terraform or
+standalone Agentbloc commands. Project configuration, custom adapters and
+state stay independent of the lock.
+
 ## Promote a tested source image
 
 After a local deployment, add a top-level `promotion` object to cloudbloc.json alongside

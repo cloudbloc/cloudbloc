@@ -13,6 +13,7 @@ import deployment
 import detection
 import doctor
 import local
+import lockfile
 import project
 import promotion
 
@@ -56,7 +57,18 @@ def main() -> None:
         command.add_argument("--enable-apis", action="store_true", help="Own Run and IAM API activation")
         if command is not init:
             command.add_argument("--local-port", type=int, default=8080)
+    commands.add_parser("lock", help="Record installed components for this project")
+    diff = commands.add_parser("diff", help="Compare installed components with cloudbloc.lock")
+    upgrade = commands.add_parser("upgrade", help="Review and accept installed components")
+    upgrade.add_argument("--plan", action="store_true", help="Preview without writing")
+    for command in (diff, upgrade):
+        command.add_argument("--json", action="store_true")
     args = parser.parse_args()
+    if args.action in {"lock", "diff", "upgrade"}:
+        lockfile.run(args)
+        return
+    if args.action in {"plan", "deploy", "publish", "render", "adapter", "rotate", "add", "down"}:
+        lockfile.enforce()
     if agent_commands.dispatch(args):
         return
     if args.action == "doctor":
