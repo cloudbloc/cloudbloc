@@ -153,19 +153,22 @@ def main() -> None:
     if args.action == "down":
         parser.error("Cloud destruction is not supported.")
     options = promotion.Options.parse(config.get("promotion", {}))
+    work = project.cloud_workspace(cloud, named=profile is not None)
     cost = options.usage.check(cloud["region"], app.memory_mib) if options.usage else None
     if args.action == "plan" and args.offline:
-        print(cloud_run.preview(app, cloud, options.state_bucket, cost))
+        print(cloud_run.preview(app, cloud, options.state_bucket, cost, work=work))
         return
     if cost:
         print(cost)
     if isinstance(app, project.SourceApp):
-        cloud_run.check_target(app, cloud, options.state_bucket)
-        app = promotion.resolve(app, cloud, options.repository, publish=args.action in {"deploy", "publish"})
+        cloud_run.check_target(app, cloud, options.state_bucket, work=work)
+        app = promotion.resolve(
+            app, cloud, options.repository, publish=args.action in {"deploy", "publish"}, work=work
+        )
         print(f"Published image {app.image}")
         if args.action == "publish":
             return
-    cloud_run.run(args.action, app, cloud, options.state_bucket)
+    cloud_run.run(args.action, app, cloud, options.state_bucket, work=work)
 
 
 if __name__ == "__main__":

@@ -44,10 +44,58 @@ class ProfileTests(unittest.TestCase):
         self.assertIn("1024 MiB", preview)
         self.assertFalse(project.WORK.exists())
         self.call("render", "--env", "production")
-        inputs = json.loads((project.WORK / "gcp/workload.auto.tfvars.json").read_text())
+        target = project.WORK / "targets/example-project/gcp"
+        inputs = json.loads((target / "workload.auto.tfvars.json").read_text())
         self.assertEqual(inputs["project_id"], "example-project")
         self.assertEqual(inputs["memory_mib"], 1024)
         self.assertFalse(json.loads(self.call("diff", "--json"))["changed"])
+
+    def test_distinct_cloud_projects_keep_state_and_backends_separate(self):
+        config = json.loads(project.CONFIG.read_text())
+        config["promotion"] = {"state_bucket": "example-state"}
+        project.CONFIG.write_text(json.dumps(config))
+        for name in ("staging", "production"):
+            self.call("env", "add", name, "--project", f"example-{name}")
+            self.call("render", "--env", name)
+            target = project.WORK / "targets" / f"example-{name}" / "gcp"
+            backend = json.loads((target / "backend.tf.json").read_text())
+            prefix = backend["terraform"]["backend"]["gcs"]["prefix"]
+            self.assertEqual(prefix, f"cloudbloc/example-{name}/us-central1/demo")
+            self.assertIn(prefix, self.call("plan", "--offline", "--env", name))
+            (target / "marker").write_text(name)
+        self.call("render", "--env", "staging")
+        self.assertFalse((project.WORK / "gcp").exists())
+        self.assertEqual((project.WORK / "targets/example-production/gcp/marker").read_text(), "production")
+        self.call("env", "add", "second", "--project", "example-production", "--region", "us-east1", fails=True)
+
+    def test_existing_state_survives_adoption_and_rename(self):
+        self.call("render")
+        legacy = project.WORK / "gcp"
+        state = legacy / "terraform.tfstate"
+        state.write_text("fixture")
+        self.call("env", "add", "production", "--project", "old-project")
+        self.call("env", "add", "staging", "--project", "new-project")
+        self.call("render", "--env", "staging")
+        self.call("render", "--env", "production")
+        self.assertEqual(state.read_text(), "fixture")
+        self.assertFalse((project.WORK / "targets/old-project").exists())
+        config = json.loads(project.CONFIG.read_text())
+        envs = config["environments"]
+        envs["test"] = envs.pop("staging")
+        project.CONFIG.write_text(json.dumps(config))
+        self.assertIn("targets/new-project/gcp", self.call("render", "--env", "test"))
+        (project.WORK / "targets/old-project/gcp").mkdir(parents=True)
+        self.assertIn("Conflicting", self.call("render", "--env", "production", fails=True))
+        (legacy / "workload.auto.tfvars.json").unlink()
+        self.assertIn("Restore", self.call("render", "--env", "production", fails=True))
+
+    def test_linked_target_cannot_alias_another_environment(self):
+        self.call("env", "add", "staging", "--project", "example-staging")
+        targets = project.workspace() / "targets"
+        targets.mkdir()
+        (targets / "example-staging").symlink_to(Path.cwd())
+        self.assertIn("linked", self.call("render", "--env", "staging", fails=True))
+        self.assertFalse(Path("gcp").exists())
 
     def test_refuse_ambiguous_or_conflicting_routes(self):
         self.call("env", "add", "local", "--local")

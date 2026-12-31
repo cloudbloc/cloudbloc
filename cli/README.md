@@ -35,10 +35,30 @@ that option. Projects without profiles keep their original behavior.
 For example, `cloudbloc deploy --env local` starts the local app.
 Production still requires the usual plan and confirmation.
 
-Each directory supports one Compose app, one Cloud Run destination and one
-K3s gateway. App settings, overrides and promotion settings are shared.
-Use separate directories and distinct deployments for additional targets
-of the same runtime. Never point two independent states at the same service.
+Each directory supports one Compose app, one K3s gateway and multiple
+Cloud Run destinations. Give each Cloud Run environment a distinct GCP
+project. The service account name is shared across regions of a project.
+With the production profile above, add a second destination like this:
+
+```sh
+cloudbloc env add staging --project example-staging
+cloudbloc plan --env staging --offline
+cloudbloc render --env staging
+```
+
+Named Cloud Run destinations store Terraform files in
+`.cloudbloc/targets/PROJECT_ID/gcp` and publication receipts alongside that
+directory. Renaming a profile retains its state. Changing the project ID
+selects a different destination and leaves the old resources in place.
+Existing .cloudbloc/gcp state stays at that path for its original project.
+Restore missing inputs from backup before retrying. Never point independent
+states at the same service. Keep one operator per working directory.
+
+All targets share app settings, overrides, the tested local build, and
+promotion settings. GCS prefixes include project, region and service.
+Separate prefixes alone provide no permission isolation. Use separate
+directories and credentials if each target requires its own bucket or
+deployment identity. Local Compose rollback stays local.
 
 For CI, `cloudbloc doctor --env production --json` checks required tools
 on PATH and exits nonzero for missing tools. It skips credentials, plugins,
@@ -234,7 +254,7 @@ Deploy proposes uploading the last healthy linux/amd64 release, including its
 image layers. Review the destination and type `publish` to approve. Local
 source edits require another local deployment. The upload can incur storage charges
 even if you later decline Terraform apply. Cloudbloc saves the returned
-registry digest in .cloudbloc/published.json and reuses it for that image
+registry digest in the target workspace's published.json and reuses it for that image
 and destination. If the registry copy was removed, remove that receipt
 and publish again. Keep the workspace private and trusted.
 
@@ -318,7 +338,7 @@ created. Test invocation from an authorized internal client. A public URL,
 identity setup for callers, DNS, managed data and automated rollback are outside
 this preview. Usage estimates are optional and do not enforce billing limits.
 
-Back up .cloudbloc/gcp privately before upgrades, including local state and
+Back up the entire .cloudbloc directory privately before upgrades, including local state and
 provider lock file. Keep one operator per directory. The CLI regenerates
 Terraform from the checkout, so review upgrades first. For manual control,
 copy the whole directory and use standard Terraform with the same state.

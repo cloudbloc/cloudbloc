@@ -4,6 +4,7 @@ import json
 import re
 import subprocess
 from dataclasses import dataclass
+from pathlib import Path
 
 import doctor
 import local
@@ -50,7 +51,8 @@ def push(image_id: str, destination: str) -> str:
     return digests[0]
 
 
-def resolve(app: SourceApp, cloud: dict, repository: str | None, *, publish: bool) -> Workload:
+def resolve(app: SourceApp, cloud: dict, repository: str | None, *, publish: bool,
+            work: Path = WORK) -> Workload:
     if not repository:
         raise ValueError("Set promotion.repository to an existing Artifact Registry Docker repository.")
     if WORK.is_symlink():
@@ -59,14 +61,19 @@ def resolve(app: SourceApp, cloud: dict, repository: str | None, *, publish: boo
     if not release or release.app != app:
         raise ValueError("Run cloudbloc deploy locally with these settings before promoting.")
     destination = f"{cloud['region']}-docker.pkg.dev/{cloud['project_id']}/{repository}/{app.app_name}"
-    receipt = WORK / "published.json"
+    receipt = work / "published.json"
     identity = {"source": release.image, "destination": destination}
-    saved = json.loads(receipt.read_text()) if receipt.exists() else {}
+    # A pre-profile upload may precede the first Terraform render.
+    previous = receipt if receipt.exists() else WORK / "published.json"
+    if work.is_symlink() or receipt.is_symlink() or previous.is_symlink():
+        raise ValueError("Refusing a linked publication receipt.")
+    saved = json.loads(previous.read_text()) if previous.exists() else {}
     if not isinstance(saved, dict):
         raise ValueError("Invalid publication receipt.")
     if all(saved.get(key) == value for key, value in identity.items()):
         digest = saved["digest"]
     elif publish:
+        work.mkdir(mode=0o700, parents=True, exist_ok=True)
         digest = push(release.image.split(":")[1], destination)
         with local.staged_json(receipt, {**identity, "digest": digest}) as pending:
             pending.replace(receipt)

@@ -104,6 +104,31 @@ def add(app: Workload | SourceApp) -> None:
     CONFIG.write_text(json.dumps(data, indent=2) + "\n")
 
 
+def cloud_workspace(cloud: dict, *, named: bool) -> Path:
+    """Keep pre-profile state in place and route new profiles by project ID."""
+    project_id = cloud["project_id"]
+    targets = WORK / "targets"
+    scoped = targets / project_id
+    legacy = WORK / "gcp"
+    inputs = legacy / "workload.auto.tfvars.json"
+    for path in (WORK, targets, scoped, legacy, inputs):
+        if path.is_symlink():
+            raise ValueError("Refusing a linked cloud workspace.")
+    if inputs.exists():
+        previous = json.loads(inputs.read_text(), object_pairs_hook=unique_fields)
+        owner = previous["project_id"]
+        cloud_settings(owner, previous["region"], previous["manage_project_services"])
+        if owner == project_id:
+            if (scoped / "gcp").exists():
+                raise ValueError("Conflicting workspaces for this project. Reconcile state first.")
+            return WORK
+    elif legacy.exists() and any(legacy.iterdir()):
+        raise ValueError("Restore missing cloud workspace inputs before continuing.")
+    if named or scoped.exists():
+        return scoped
+    return WORK
+
+
 def workspace() -> Path:
     if WORK.is_symlink():
         raise ValueError("Use a local .cloudbloc directory, not a symbolic link.")
