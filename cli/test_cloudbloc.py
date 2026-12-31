@@ -32,8 +32,8 @@ class CloudblocTests(unittest.TestCase):
     @patch("local.wait_ready")
     @patch("local.subprocess.run")
     def test_demo_stop_is_isolated(self, run, ready):
-        local.run("up", self.app, 8081)
-        local.run("up", self.app, 8080, demo=True)
+        local.run("deploy", self.app, 8081)
+        local.run("deploy", self.app, 8080, demo=True)
         local.run("down", self.app, 8080, demo=True)
         regular, demo, stop = [call.args[0] for call in run.call_args_list]
         self.assertNotEqual(regular[3], demo[3])
@@ -123,7 +123,7 @@ class CloudblocTests(unittest.TestCase):
     def test_denied_approval_never_applies(self, run, show, answer):
         run.return_value.returncode = 2
         with self.assertRaisesRegex(ValueError, "Cancelled"):
-            cloud_run.run("up", self.app, self.cloud)
+            cloud_run.run("deploy", self.app, self.cloud)
         self.assertEqual([call.args[0][2] for call in run.call_args_list], ["init", "plan"])
 
     @patch.dict(os.environ, {}, clear=True)
@@ -132,7 +132,7 @@ class CloudblocTests(unittest.TestCase):
     @patch("subprocess.run")
     def test_apply_uses_reviewed_plan(self, run, show, answer):
         run.return_value.returncode = 2
-        cloud_run.run("up", self.app, self.cloud)
+        cloud_run.run("deploy", self.app, self.cloud)
         apply = run.call_args.args[0]
         self.assertEqual(apply[2], "apply")
         self.assertEqual(apply[-1], show.call_args.args[0][-1])

@@ -22,7 +22,7 @@ def preview(app: Workload | SourceApp, cloud: dict, bucket: str | None = None, c
         "Internal ingress, no public invoker grant, deletion protection enabled.",
         "Stateless only. Local files do not persist.",
         f"Terraform state in gs://{bucket}" if bucket else "Terraform state stays in .cloudbloc/gcp.",
-        "Scaling target 0–2 instances per revision, 1 CPU and 512 MiB each.",
+        f"Scaling target 0–2 instances per revision, 1 CPU and {app.memory_mib} MiB each.",
         cost or "Cost unknown. Budget for requests, compute, logs and network traffic.",
         "Run plan without --offline to check actual changes before deployment.",
     ])
@@ -84,7 +84,7 @@ def review(plan: dict) -> None:
 
 
 def run(action: str, app: Workload, cloud: dict, bucket: str | None = None) -> None:
-    if action not in {"render", "plan", "up"}:
+    if action not in {"render", "plan", "deploy"}:
         raise ValueError("Cloud destruction is not supported. Use Terraform after reviewing state.")
     target = render(app, cloud, bucket)
     print(f"Internal Cloud Run in {cloud['project_id']} / {cloud['region']} with 0–2 instances.")

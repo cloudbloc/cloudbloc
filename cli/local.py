@@ -28,7 +28,7 @@ def manifest(app: Workload | SourceApp, port: int, *, built_image: str | None = 
         "environment": {"PORT": str(app.container_port)},
         "security_opt": ["no-new-privileges:true"],
         "restart": "unless-stopped",
-        "mem_limit": "512m",
+        "mem_limit": f"{app.memory_mib}m",
         "cpus": 1,
     }}}
     if isinstance(app, SourceApp):
@@ -99,7 +99,7 @@ def run(action: str, app: Workload, port: int, *, demo: bool = False) -> None:
     if action == "down":
         stop(file, demo=demo)
         return
-    if action != "up":
+    if action != "deploy":
         raise ValueError("Unknown local operation.")
     start(file, app, port, demo=demo)
     print(f"Ready at http://127.0.0.1:{port}")

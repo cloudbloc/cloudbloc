@@ -12,6 +12,9 @@ project and ignores cloudbloc.json. Use `demo --dry-run` to print the manifest.
 
 ## Run an app from source
 
+The deployment command is now `cloudbloc deploy`. Replace the old `up`
+verb in scripts before upgrading. Existing project files still work.
+
 Use a trusted project with a Dockerfile at its root, the default local Docker
 builder with Buildx and a Compose version supporting `--wait-timeout`.
 To try the [Python sample](../examples/appbloc/python/), put the CLI on
@@ -21,7 +24,7 @@ change into `examples/appbloc/python`. In that directory or your own project run
 ```sh
 cloudbloc init
 cloudbloc add appbloc
-cloudbloc up
+cloudbloc deploy
 ```
 
 - **init** creates cloudbloc.json for local use. Existing configuration is preserved.
@@ -30,7 +33,7 @@ cloudbloc up
   during registration with `cloudbloc add appbloc --name notes --port 8000 --health /healthz`.
   Use an explicit port for dynamic or multiple ports. The default HTTP check
   is GET / and accepts 2xx or 3xx. Listen on all container interfaces.
-- **up** builds the current source and starts the service on
+- **deploy** builds the current source and starts the service on
   http://127.0.0.1:8080. Use `--local-port 8081` for another host port.
   To inspect the source configuration before building, run `cloudbloc plan`.
   Source mode prints a JSON summary. It does not run Docker during planning.
@@ -41,7 +44,7 @@ also omits .git, .cloudbloc, cloudbloc.json, common environment files, key
 files, Terraform state and some cache directories. This filter cannot
 identify every secret. Review the Dockerfile and context before building.
 
-Repeat `cloudbloc up` after editing the app. A build failure leaves the
+Repeat `cloudbloc deploy` after editing the app. A build failure leaves the
 existing service alone. The CLI validates any saved release before building
 and stages its replacement before starting Compose. If startup, HTTP
 verification or publishing the release record fails after a
@@ -59,9 +62,41 @@ root. This builds three sample images, tests an update and a failing health
 check, verifies the restored HTTP response and removes the temporary Compose
 project and labelled images. Docker may retain build cache.
 
+## Override Appbloc settings
+
+Keep project-specific changes in `overrides/appbloc.json` alongside the
+directory's `cloudbloc.json`. For example, in the Python sample project
+create this file with the following contents.
+
+```json
+{
+  "health_path": "/healthz",
+  "memory_mib": 1024
+}
+```
+
+```sh
+cloudbloc inspect appbloc
+cloudbloc inspect appbloc --json
+cloudbloc plan
+cloudbloc deploy
+```
+
+The CLI reads built-in defaults, then cloudbloc.json, then the override.
+Inspection shows each effective workload value and its source. It does
+not contact Docker or GCP. Removing an override restores the underlying
+setting on the next plan. Fields already in cloudbloc.json stay explicit.
+
+Supported overrides are `memory_mib` (512, 1024 or 2048), `container_port`
+(1–65535) and `health_path` (an HTTP path starting with /). Choose a port
+and path that the image serves. The separate `--local-port` flag controls
+the host binding. Both local and Cloud Run targets use the same settings.
+Changing them requires a successful local source deployment before promotion.
+Keep override files under version control and free of secrets.
+
 ## Promote a tested source image
 
-After local up, add a top-level `promotion` object to cloudbloc.json alongside
+After a local deployment, add a top-level `promotion` object to cloudbloc.json alongside
 `appbloc` and `gcp`. Keep `gcp` set to null so local commands stay local.
 
 ```json
@@ -86,12 +121,12 @@ Replace the example names before running these commands.
 
 ```sh
 cloudbloc plan --offline --project example-project
-cloudbloc up --project example-project
+cloudbloc deploy --project example-project
 ```
 
-Up proposes uploading the last healthy linux/amd64 release, including its
+Deploy proposes uploading the last healthy linux/amd64 release, including its
 image layers. Review the destination and type `publish` to approve. Local
-source edits require another local up. The upload can incur storage charges
+source edits require another local deployment. The upload can incur storage charges
 even if you later decline Terraform apply. Cloudbloc saves the returned
 registry digest in .cloudbloc/published.json and reuses it for that image
 and destination. If the registry copy was removed, remove that receipt
@@ -104,7 +139,8 @@ offline previews. The Cloud Run prerequisites below still apply.
 
 ### Optional estimate and remote state
 
-The example estimates USD 0.66 per month before credits. Supply total
+At the default 512 MiB, the example estimates USD 0.66 per month before
+credits. Estimates use the resolved memory limit. Supply total
 billable active instance-seconds across all instances, including startup.
 The [Cloud Run request-based rates](https://cloud.google.com/run/pricing)
 used for us-central1 are USD 0.000024 per vCPU-second, 0.0000025 per
@@ -130,11 +166,11 @@ export PATH="$PWD/cli:$PATH"
 mkdir demo && cd demo
 cloudbloc init --local
 cloudbloc add appbloc --demo
-cloudbloc up
+cloudbloc deploy
 ```
 
 Open http://127.0.0.1:8080 on the Docker host. Pick another port with
-`cloudbloc up --local-port 8081`. Use `cloudbloc down` in that directory
+`cloudbloc deploy --local-port 8081`. Use `cloudbloc down` in that directory
 to remove the local project. The demo is a pinned Nginx image.
 
 For your own stateless HTTP app replace the add command with
@@ -142,7 +178,7 @@ For your own stateless HTTP app replace the add command with
 Use a trusted Linux image with a full registry path ending in @sha256 and
 64 lowercase hex digits. Listen on all container interfaces at the selected port.
 Use a health path returning HTTP 2xx or 3xx. Edit cloudbloc.json to change the
-digest and repeat up. Keep secrets out of this file. Use one app per directory.
+digest and repeat deploy. Keep secrets out of this file. Use one app per directory.
 
 ## Preview before connecting GCP
 
@@ -158,18 +194,18 @@ Only stateless HTTP workloads are supported.
 ```sh
 cloudbloc render --project example-project --region us-central1
 cloudbloc plan --project example-project --region us-central1
-cloudbloc up --project example-project --region us-central1
+cloudbloc deploy --project example-project --region us-central1
 ```
 
 Replace the project ID. Render generates standalone Terraform offline.
-Plan and up require Terraform (tested on 1.17), Application Default Credentials,
+Plan and deploy require Terraform (tested on 1.17), Application Default Credentials,
 billing, a Cloud Run compatible image, permission to create a service account,
 act as that account and deploy Cloud Run. Enable IAM and Cloud Run APIs first
 or pass --enable-apis consistently to all three commands in the one stack that
 owns activation. For a cloud-only project use `cloudbloc init --gcp --project
-example-project` in a new directory, then add and up without target flags.
+example-project` in a new directory, then add and deploy without target flags.
 
-Up shows the plan and asks for the project ID before applying that exact plan.
+Deploy shows the plan and asks for the project ID before applying that exact plan.
 It blocks replacements and deletes. Cloud usage can incur charges. The service
 uses internal ingress and a dedicated account. No public invocation grant is
 created. Test invocation from an authorized internal client. A public URL,

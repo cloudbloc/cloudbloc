@@ -35,7 +35,7 @@ class ReleaseTests(unittest.TestCase):
                 with self.subTest(raw=raw):
                     self.record.write_text(raw)
                     with self.assertRaisesRegex(ValueError, "Invalid saved release"):
-                        deployment.run("up", self.app, 8081)
+                        deployment.run("deploy", self.app, 8081)
                     self.assertEqual(self.record.read_text(), raw)
         check.assert_not_called()
         build.assert_not_called()

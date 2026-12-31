@@ -37,7 +37,7 @@ class SourceTests(unittest.TestCase):
         self.assertEqual(output["app"]["app_name"], "my-app")
         self.assertEqual(output["app"]["container_port"], 8080)
         self.assertEqual(output["bind"], "127.0.0.1")
-        for args in (["up", "--project", "demo-project"], ["add", "appbloc"], ["init"]):
+        for args in (["deploy", "--project", "demo-project"], ["add", "appbloc"], ["init"]):
             result = subprocess.run([CLI, *args], capture_output=True)
             self.assertNotEqual(result.returncode, 0)
         self.assertFalse(project.WORK.exists())
@@ -64,12 +64,16 @@ class SourceTests(unittest.TestCase):
         def docker(args, check):
             if args[1] == "build":
                 files = {p.name for p in Path(args[-1]).iterdir()}
-                self.assertEqual(files, {"Dockerfile", "server.py", ".dockerignore"})
+                self.assertEqual(files, {"Dockerfile", "server.py", ".dockerignore", "overrides"})
+                self.assertEqual([p.name for p in (Path(args[-1]) / "overrides").iterdir()], ["other"])
                 Path(args[args.index("--iidfile") + 1]).write_text("sha256:" + "a" * 64)
 
         for name in (".dockerignore", ".env", ".env.local", "credentials.json", "id.key", "main.tfstate"):
             Path(name).touch()
         (project.workspace() / "secret").touch()
+        Path("overrides").mkdir()
+        Path("overrides/appbloc.json").write_text("{}")
+        Path("overrides/other").touch()
         run.side_effect = docker
         tag = build_image()
         self.assertEqual(tag, "cloudbloc-local:" + "a" * 64)
@@ -84,16 +88,16 @@ class SourceTests(unittest.TestCase):
         first, second = ["cloudbloc-local:" + letter * 64 for letter in "ab"]
         build.side_effect = [first, second, subprocess.CalledProcessError(1, "build")]
         ready.side_effect = [None, RuntimeError("unhealthy"), None]
-        deployment.run("up", self.app, 8080)
+        deployment.run("deploy", self.app, 8080)
         with self.assertRaisesRegex(RuntimeError, "Restored"):
-            deployment.run("up", self.app, 8081)
+            deployment.run("deploy", self.app, 8081)
         ready.assert_called_with(8080, "/healthz")
         spec = json.loads((project.WORK / "compose.json").read_text())["services"]["web"]
         self.assertEqual(spec["image"], first)
         self.assertEqual(spec["pull_policy"], "never")
         self.assertEqual(spec["ports"], ["127.0.0.1:8080:8080"])
         with self.assertRaises(subprocess.CalledProcessError):
-            deployment.run("up", self.app, 8081)
+            deployment.run("deploy", self.app, 8081)
         self.assertEqual(run.call_count, 3)
         deployment.run("down", self.app, 8080)
         self.assertFalse((project.WORK / "source-release.json").exists())
@@ -103,7 +107,7 @@ class SourceTests(unittest.TestCase):
     @patch("deployment.build_image")
     def test_remote_context_rejected_before_build(self, build, probe, check):
         with self.assertRaisesRegex(ValueError, "local Docker"):
-            deployment.run("up", self.app, 8080)
+            deployment.run("deploy", self.app, 8080)
         build.assert_not_called()
 
     def test_cli_with_fake_docker_and_real_sample_http(self):
@@ -135,9 +139,9 @@ elif args[0] not in ("info", "image"):
             try:
                 env = dict(os.environ, PATH=f"{tools}:{os.environ['PATH']}")
                 port = str(server.server_port)
-                for args in (["init"], ["add", "appbloc"], ["up", "--local-port", port], ["down"]):
+                for args in (["init"], ["add", "appbloc"], ["deploy", "--local-port", port], ["down"]):
                     output = subprocess.check_output([CLI, *args], env=env, text=True, timeout=12)
-                    if args[0] == "up":
+                    if args[0] == "deploy":
                         self.assertIn(f"http://127.0.0.1:{port}", output)
                         if shutil.which("docker"):
                             subprocess.run(["docker", "compose", "-f", ".cloudbloc/compose.json",

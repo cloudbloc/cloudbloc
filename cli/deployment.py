@@ -31,7 +31,9 @@ def read_release(record: Path) -> Release | None:
         data = json.loads(record.read_text())
         if not isinstance(data, dict) or set(data) != {"app", "image", "port"}:
             raise ValueError("Unexpected release fields.")
-        return Release(SourceApp(**data["app"]), data["image"], data["port"])
+        # Older records predate configurable memory and always used 512 MiB.
+        app = {"memory_mib": 512, **data["app"]}
+        return Release(SourceApp(**app), data["image"], data["port"])
     except FileNotFoundError:
         return None
     except (ValueError, TypeError) as exc:
@@ -61,7 +63,7 @@ def deploy(file: Path, record: Path, release: Release, previous: Release | None)
 
 
 def run(action: str, app: SourceApp, port: int) -> None:
-    if action not in {"plan", "render", "up", "down"}:
+    if action not in {"plan", "render", "deploy", "down"}:
         raise ValueError("Unknown local operation.")
     local.validate_port(port)
     if action in ("plan", "render"):
@@ -75,7 +77,7 @@ def run(action: str, app: SourceApp, port: int) -> None:
     record = work / "source-release.json"
     with (work / "source.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        previous = read_release(record) if action == "up" else None
+        previous = read_release(record) if action == "deploy" else None
         doctor.check_local_socket()
         doctor.check()
         if action == "down":

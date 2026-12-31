@@ -1,3 +1,13 @@
+variable "memory_mib" {
+  type        = number
+  default     = 512
+  nullable    = false
+  description = "Memory limit per instance in MiB."
+  validation {
+    condition     = contains([512, 1024, 2048], var.memory_mib)
+    error_message = "Use 512, 1024 or 2048 MiB."
+  }
+}
 variable "app_name" {
   type = string
   validation {
