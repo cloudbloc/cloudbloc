@@ -6,6 +6,10 @@ This module exposes one principal's configured adapters through a stateless MCP 
 
 ## Installation
 
+For a new single-node project, [bootstrap Cloudflare with the CLI](CLI.md#bootstrap-cloudflare)
+to provision the service token, dedicated tunnel and Access application.
+For existing resources or manual installation, follow the steps below.
+
 1. Build the included Dockerfile and publish to an authorized registry or import into your cluster. Run python -m unittest discover with the image dependencies. Use a digest or immutable tag.
 2. Create a dedicated remotely managed Cloudflare tunnel and an Access application on your hostname with only one Service Auth rule restricted to the intended service token. Avoid bypass policies. Terraform manages DNS and ingress. Access and credential lifecycle are operator-managed.
 3. Create the namespace and three Kubernetes Secrets outside Terraform. agentbloc-tunnel takes token. agentbloc-files takes DAV_USER, DAV_SECRET (revocable Nextcloud app password), DAV_HOST (trusted Host header). agentbloc-gateway takes CLIENT_SHA256 (lowercase SHA256 of an independent random client token without newline). Use a dedicated non-admin account where possible. This adapter relies on an isolated trusted HTTP network between the pod and Nextcloud. Do not point it across a public network.

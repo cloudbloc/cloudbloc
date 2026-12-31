@@ -39,6 +39,75 @@ class Adapter(Toolkit):
 
 When the adapter starts, each decorator stores the schema, docstring and callable on that instance. It returns the original function. Required arguments must match its signature. The same sidecar and schema validation serve both styles. A call to inventory_count with a numeric sku fails before count runs. Authorization, record ownership and retry rules still belong in the adapter or its backend.
 
+## Bootstrap Cloudflare
+
+Use this path for a **fresh** dedicated hostname and one machine identity.
+Existing deployments keep the [manual path](#dedicated-deployment).
+Start from a trusted checkout and a private project created by `agentbloc init`.
+Use Terraform 1.7+ and a Cloudflare account with an active DNS zone and
+Zero Trust team. In agentbloc.json set the following values.
+
+| Field | Value |
+| --- | --- |
+| namespace | A new, dedicated K3s namespace |
+| edge.account | Cloudflare account ID |
+| edge.zone | Zone ID in that account |
+| edge.team | Team slug, without the cloudflareaccess.com suffix |
+| edge.hostname | A new hostname such as agent.example.com |
+
+Keep enabled false and leave tunnel and audience empty. Check for overlapping
+wildcard and path policies manually. The CLI checks the exact DNS name and
+looks for an existing Access app on that domain. It cannot discover every
+overlapping policy. Keep the Cloudflare operator token in the environment
+as `CLOUDFLARE_API_TOKEN`. Scope it to the target account and zone for zone
+read, DNS read/write, tunnel administration, Access apps and policies, and
+Access service tokens. Never give this operator token to the agent.
+
+```sh
+agentbloc bootstrap
+agentbloc bootstrap --apply
+```
+
+The first command previews intent offline. The second asks for the hostname
+before issuing a [one-year Access service token](https://developers.cloudflare.com/api/zero-trust/access/service-tokens/methods/create/).
+Only its UUID enters the [bootstrap Terraform module](bootstrap/cloudflare/).
+Review the plan and confirm the hostname again to create a remotely managed
+tunnel and one Access application with a single Service Auth policy scoped to
+that token. Bootstrap rejects updates and deletes. It records the tunnel ID
+and audience in agentbloc.json and retrieves the [tunnel token](https://developers.cloudflare.com/tunnel/reference/tunnel-tokens/)
+directly. No credential values are written to Terraform inputs.
+
+Check the K3s target. Create the configured namespace and install the two
+generated Secrets once. Replace agentbloc-demo if you changed the namespace.
+
+```sh
+k3s kubectl create namespace agentbloc-demo
+k3s kubectl create -f .agentbloc/invite/gateway.json
+k3s kubectl create -f .agentbloc/invite/tunnel.json
+agentbloc deploy
+agentbloc deploy --apply
+```
+
+Do not run invite again. Deploy owns DNS and the complete tunnel ingress
+list. Review both before applying. Verify the disabled route first, then
+follow step 5 below. Only share .agentbloc/invite/client.json with the
+intended user through a secure channel. Backend accounts and adapter Secrets
+remain operator-managed.
+
+### Recovery
+
+Keep encrypted backups of agentbloc.json and .agentbloc, including both
+Terraform states, provider locks and private invitation files. Run only one
+operator per project. Cancellation after the first confirmation can leave
+an active token. Resume with the same directory and settings. If issuance
+was interrupted and credentials are incomplete, check Cloudflare and revoke
+any orphan before starting fresh. Do not delete state or reuse another
+project's tunnel. After partial apply, reconcile the bootstrap state with
+Cloudflare before retrying. For retirement, revoke the token, remove the
+gateway and DNS route first, then review removal of the dedicated Access
+app and tunnel using the bootstrap state. Token renewal and revocation are
+manual. Bootstrap is for initial setup only.
+
 ## Dedicated deployment
 
 1. Follow the [module setup](README.md#installation) for a dedicated remote-managed tunnel, Access application restricted to one service token, namespace and agentbloc-tunnel Secret. Start fresh. Never point a new Terraform state at a shared tunnel or an existing deployment.
@@ -47,7 +116,7 @@ When the adapter starts, each decorator stores the schema, docstring and callabl
 4. Supply CLOUDFLARE_API_TOKEN through your operator environment. With Terraform 1.5+ run `agentbloc deploy` for a plan. Review all DNS and ingress changes. The CLI owns the full ingress list. For a rollout use `agentbloc deploy --apply` with local k3s ctr and k3s kubectl permissions. Verify the local cluster and type the hostname at the prompt. The command builds and tests again, imports images, applies Terraform and waits for Kubernetes rollout. Terraform and Kubernetes updates are separate. On failure inspect state and restore the previous configuration and images before retrying.
 5. Verify Access policy and initial denial, then set enabled true and repeat the reviewed rollout. Transfer only client.json through an approved secure channel. Store AB_HOST as configuration and the three credentials as HTTP secrets restricted to the exact host. Verify discovery with client.py tools, a read and invalid-credential denial. No invitation is emailed. Revoke the service token at Access to disable access.
 
-The CLI does not provision Access identities or existing backend accounts. Use the module directly for custom Dockerfiles, multi-node image distribution or existing Terraform roots.
+The manual path uses an existing Access identity. Use the module directly for custom Dockerfiles, multi-node image distribution or existing Terraform roots.
 
 ## Typed methods and local approval
 

@@ -7,6 +7,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+from bootstrap import bootstrap
 from build import tested_images
 from deploy import deploy
 from project import CONFIG, add, initialize, invite, settings
@@ -22,6 +23,8 @@ def main() -> None:
     adapter.add_argument("name")
     adapter.add_argument("--typed", action="store_true", help="generate class methods with @tool")
     commands.add_parser("test", help="build images and check contracts in isolated containers")
+    setup = commands.add_parser("bootstrap", help="set up dedicated Cloudflare resources for a new gateway")
+    setup.add_argument("--apply", action="store_true", help="confirm token issuance and review the Access plan")
     release = commands.add_parser("deploy", help="test and plan a dedicated K3s deployment")
     release.add_argument("--apply", action="store_true", help="confirm hostname and apply the plan")
     commands.add_parser("invite", help="prepare private client and verifier files for one identity")
@@ -34,6 +37,8 @@ def main() -> None:
         add(args.name, typed=args.typed)
     elif args.command == "test":
         tested_images()
+    elif args.command == "bootstrap":
+        bootstrap(args.apply)
     elif args.command == "deploy":
         deploy(args.apply)
     elif args.command == "invite":
