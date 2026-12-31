@@ -52,8 +52,13 @@ def parse(config: dict) -> dict[str, Profile]:
     if not isinstance(specs, dict) or ("environments" in config and not specs):
         raise ValueError("Expected a nonempty environments object.")
     profiles = {name: Profile.parse(name, spec) for name, spec in specs.items()}
-    if len({p.runtime for p in profiles.values()}) != len(profiles):
-        raise ValueError("Use a separate project directory for a second target of the same runtime.")
+    destinations = set()
+    for profile in profiles.values():
+        project_id = profile.cloud["project_id"] if profile.cloud else None
+        destination = (profile.runtime, project_id)
+        if destination in destinations:
+            raise ValueError("Use distinct GCP projects and only one Compose app and K3s gateway.")
+        destinations.add(destination)
     return profiles
 
 

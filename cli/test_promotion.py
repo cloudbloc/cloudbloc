@@ -35,6 +35,22 @@ class PromotionTests(unittest.TestCase):
         self.config = {"gcp": None, "appbloc": asdict(self.app), "promotion": {"repository": "apps"}}
         project.CONFIG.write_text(json.dumps(self.config))
 
+    @patch("promotion.push", side_effect=[DIGEST, "sha256:" + "c" * 64])
+    def test_one_tested_release_retains_independent_publication_receipts(self, push):
+        targets = [self.cloud, dict(self.cloud, project_id="second-project")]
+        images = []
+        for cloud in targets:
+            work = project.cloud_workspace(cloud, named=True)
+            app = promotion.resolve(self.app, cloud, "apps", publish=True, work=work)
+            images.append(app.image)
+        self.assertNotEqual(images[0], images[1])
+        for cloud, image in zip(targets, images):
+            work = project.cloud_workspace(cloud, named=True)
+            cached = promotion.resolve(self.app, cloud, "apps", publish=False, work=work)
+            self.assertEqual(cached.image, image)
+        self.assertEqual(push.call_count, 2)
+        self.assertFalse((project.WORK / "published.json").exists())
+
     def test_price_and_budget(self):
         self.assertEqual(Usage(1000000, 10000).estimate("us-central1"), Decimal("0.66"))
         self.assertIn("0.66", Usage(1000000, 10000, "0.66").check("us-central1"))
