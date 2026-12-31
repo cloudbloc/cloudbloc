@@ -10,6 +10,43 @@ For a disposable sample run `./cli/cloudbloc demo` and then
 `./cli/cloudbloc demo --stop` in the same directory. It has a separate Compose
 project and ignores cloudbloc.json. Use `demo --dry-run` to print the manifest.
 
+## Use named environments
+
+From an empty directory, preview one app on two runtimes without connecting to either:
+
+```sh
+cloudbloc init
+cloudbloc add appbloc --demo
+cloudbloc env add local --local
+cloudbloc env add production --project example-project --region us-east1
+cloudbloc plan --env local --offline
+cloudbloc plan --env production --offline
+```
+
+Use your actual project ID when registering a real target. For an existing
+gateway registration, add `cloudbloc env add gateway --k3s`. This selects
+the project's single local K3s gateway. It does not switch clusters.
+List targets with `cloudbloc env list`.
+
+Profiles live in cloudbloc.json. Review project IDs before sharing that file.
+After adding a profile, specify `--env NAME` on plan, render, publish, deploy,
+down and rotate. Replace inline target flags in the examples below with
+that option. Projects without profiles keep their original behavior.
+For example, `cloudbloc deploy --env local` starts the local app.
+Production still requires the usual plan and confirmation.
+
+Each directory supports one Compose app, one Cloud Run destination and one
+K3s gateway. App settings, overrides and promotion settings are shared.
+Use separate directories and distinct deployments for additional targets
+of the same runtime. Never point two independent states at the same service.
+
+For CI, `cloudbloc doctor --env production --json` checks required tools
+on PATH and exits nonzero for missing tools. It skips credentials, plugins,
+network access and live state. The profile name grants no permissions.
+
+Already have Terraform and a deployment pipeline? Use the
+[Cloud Run module directly](../blocs/appbloc/terraform/cloud-run/).
+
 ## Set up a private Agentbloc gateway
 
 Use Cloudbloc for both app and gateway projects. From a fresh directory

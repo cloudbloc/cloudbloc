@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 import project
+import profiles
 
 GATEWAY = Path("cloudbloc-agentbloc")
 CLI = project.ROOT / "blocs/agentbloc/cli/agentbloc"
@@ -23,16 +24,35 @@ def register(commands, plan, deploy) -> None:
     actions.add_parser("test")
     rotate = commands.add_parser("rotate", help="preview Access credential rotation")
     rotate.add_argument("product", choices=["agentbloc"])
+    rotate.add_argument("--env")
     rotate.add_argument("--apply", action="store_true")
     rotate.add_argument("--grace-minutes", type=int, default=15)
 
 
-def invoke(*argv: str, cwd: Path = GATEWAY) -> None:
+def invoke(*argv: str, cwd: Path = GATEWAY, capture: bool = False) -> str | None:
     if GATEWAY.is_symlink():
         raise ValueError("Refusing linked Agentbloc directory.")
-    result = subprocess.run([sys.executable, "-E", str(CLI), *argv], cwd=cwd)
+    result = subprocess.run([sys.executable, "-E", str(CLI), *argv], cwd=cwd,
+                            stdout=subprocess.PIPE if capture else None, text=True)
     if result.returncode:
         raise SystemExit(result.returncode)
+    return result.stdout
+
+
+def inspect_gateway(config: dict, machine: bool) -> None:
+    if not machine:
+        invoke("inspect")
+        return
+    targets = profiles.parse(config)
+    info = json.loads(invoke("inspect", "--json", capture=True))
+    if targets and info["suggested_command"] == ["cloudbloc", "deploy", "agentbloc"]:
+        gateway = next((p for p in targets.values() if p.product == "agentbloc"), None)
+        if gateway:
+            info["suggested_command"].extend(["--env", gateway.name])
+        else:
+            info["suggested_command"] = None
+            info["next_step"] = "register_k3s_environment"
+    print(json.dumps(info, sort_keys=True))
 
 
 def add_gateway(args, config: dict) -> None:
@@ -62,6 +82,8 @@ def dispatch(args) -> bool:
         product = "agentbloc" if "agentbloc" in config else "appbloc"
     if product != "agentbloc":
         return False
+    if args.action in {"deploy", "rotate"} and getattr(args, "env", None):
+        print(f"Environment {args.env}: registered gateway on local K3s.", flush=True)
     if args.action == "add":
         add_gateway(args, config)
     elif "agentbloc" not in config:
@@ -74,7 +96,7 @@ def dispatch(args) -> bool:
     elif args.action == "rotate":
         invoke("rotate", "--grace-minutes", str(args.grace_minutes), *(["--apply"] if args.apply else []))
     elif args.action == "inspect":
-        invoke("inspect", *(["--json"] if args.json else []))
+        inspect_gateway(config, args.json)
     else:
         if args.project or args.enable_apis or args.region != "us-central1" or args.local_port != 8080:
             raise ValueError("Agentbloc targets local K3s. Remove Appbloc deployment options.")

@@ -4,19 +4,10 @@ import json
 from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
-from project import CONFIG, SourceApp, Workload
+from project import CONFIG, SourceApp, Workload, unique_fields
 
 OVERRIDE = Path("overrides/appbloc.json")
 EDITABLE = frozenset({"memory_mib", "container_port", "health_path"})
-
-
-def unique_fields(pairs: list[tuple[str, object]]) -> dict:
-    result = {}
-    for key, value in pairs:
-        if key in result:
-            raise ValueError(f"Duplicate override field {key}.")
-        result[key] = value
-    return result
 
 
 def read_overrides() -> dict:
