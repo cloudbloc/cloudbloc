@@ -14,6 +14,8 @@ run "private_by_default" {
     condition = (
       google_cloud_run_v2_service.app.ingress == "INGRESS_TRAFFIC_INTERNAL_ONLY" &&
       google_cloud_run_v2_service.app.deletion_protection &&
+      length(google_service_account.runtime) == 1 &&
+      google_service_account.runtime[0].account_id == "demo-run" &&
       google_cloud_run_v2_service.app.template[0].scaling[0].min_instance_count == 0 &&
       google_cloud_run_v2_service.app.template[0].scaling[0].max_instance_count == 2 &&
       google_cloud_run_v2_service.app.template[0].containers[0].image == var.image &&
@@ -24,6 +26,37 @@ run "private_by_default" {
     error_message = "Private access, image, health check, API ownership or scale defaults changed."
   }
 }
+run "use_existing_identity" {
+  command = plan
+  variables {
+    runtime_service_account = { email = "orders-app@example-project.iam.gserviceaccount.com" }
+  }
+  assert {
+    condition = (
+      length(google_service_account.runtime) == 0 &&
+      length(google_project_service.api) == 0 &&
+      google_cloud_run_v2_service.app.template[0].service_account == var.runtime_service_account.email
+    )
+    error_message = "Use the supplied identity without managing it or enabling shared APIs."
+  }
+}
+
+run "reject_other_project" {
+  command = plan
+  variables {
+    runtime_service_account = { email = "orders-app@other-project.iam.gserviceaccount.com" }
+  }
+  expect_failures = [google_cloud_run_v2_service.app]
+}
+
+run "reject_invalid_account" {
+  command = plan
+  variables {
+    runtime_service_account = { email = "bad@example-project.iam.gserviceaccount.com" }
+  }
+  expect_failures = [var.runtime_service_account]
+}
+
 run "bootstrap" {
   command = plan
   variables { manage_project_services = true }

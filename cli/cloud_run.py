@@ -18,12 +18,14 @@ def preview(app: Workload | SourceApp, cloud: dict, bucket: str | None = None,
             cost: str | None = None, *, work: Path = WORK) -> str:
     """Describe the supported topology without Terraform, credentials or state."""
     apis = "enable Run and IAM" if cloud["manage_project_services"] else "require Run and IAM"
+    account = cloud.get("runtime_service_account")
+    identity = f"Existing runtime account {account['email']}" if account else f"Runtime account {app.app_name}-run"
     return "\n".join([
         "Offline preview only. Live state, permissions, region and image availability are unchecked.",
         f"Cloud Run service {app.app_name} in {cloud['project_id']} / {cloud['region']}",
         f"Image {app.image}" if isinstance(app, Workload) else "Image from last healthy local release (unchecked).",
         f"HTTP startup probe on port {app.container_port} at {app.health_path}",
-        f"Runtime account {app.app_name}-run. Project APIs — {apis}.",
+        f"{identity}. Project APIs — {apis}.",
         "Internal ingress, no public invoker grant, deletion protection enabled.",
         "Stateless only. Local files do not persist.",
         f"Terraform state in gs://{bucket}/{state_prefix(app, cloud)}"
@@ -59,6 +61,8 @@ def check_target(app: Workload | SourceApp, cloud: dict, bucket: str | None, *, 
         raise ValueError("Missing backend configuration. Restore it before continuing.")
     if inputs.exists():
         previous = json.loads(inputs.read_text())
+        if previous.get("runtime_service_account") != cloud.get("runtime_service_account"):
+            raise ValueError("Runtime identity changed. Review account ownership and migrate separately.")
         identity = {**cloud, "app_name": app.app_name}
         if any(previous[k] != v for k, v in identity.items()):
             raise ValueError("Project, region, API ownership or name changed. Use a separate project directory.")
@@ -81,7 +85,9 @@ def render(app: Workload, cloud: dict, bucket: str | None = None, *, work: Path 
         (target / file.name).write_text(content)
     for file in sources.glob("*.tf"):
         (module / file.name).write_text(file.read_text())
-    inputs.write_text(json.dumps({**asdict(app), **cloud}, indent=2))
+    # Explicit null keeps ambient TF_VAR values from changing the default identity.
+    values = {**asdict(app), "runtime_service_account": None, **cloud}
+    inputs.write_text(json.dumps(values, indent=2))
     return target
 
 
