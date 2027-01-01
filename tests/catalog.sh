@@ -8,6 +8,7 @@ python3 tests/terraform_layout.py
 python3 -B -m unittest discover -s scripts/migrations
 python3 tests/public_inputs.py
 python3 tests/image_defaults.py
+python3 -B -m unittest discover -s examples/edge/searchbloc
 terraform fmt -check -recursive
 while read -r module; do
   echo "Checking $module"

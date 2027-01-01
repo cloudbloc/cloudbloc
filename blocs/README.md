@@ -12,6 +12,7 @@ Choose the product first. Follow a target to its Terraform implementation. See [
 | [guardbloc](guardbloc/) | [compose](guardbloc/terraform/compose/) | [examples/edge/guardbloc](../examples/edge/guardbloc/) |
 | [homebloc](homebloc/) | [compose](homebloc/terraform/compose/) | [examples/edge/homebloc](../examples/edge/homebloc/) |
 | [obsbloc](obsbloc/) | [gke](obsbloc/terraform/gke/) | [examples/gcp/obsbloc](../examples/gcp/obsbloc/) |
+| [searchbloc](searchbloc/) | [kubernetes](searchbloc/terraform/kubernetes/) | [examples/edge/searchbloc](../examples/edge/searchbloc/) |
 | [searchbloc](searchbloc/) | [gke](searchbloc/terraform/gke/) | [examples/gcp/searchbloc](../examples/gcp/searchbloc/) |
 | [sitebloc](sitebloc/) | [gcs](sitebloc/terraform/gcs/) | [examples/gcp/sitebloc](../examples/gcp/sitebloc/) |
 | [sitebloc](sitebloc/) | [cloud-run](sitebloc/terraform/cloud-run/) | [examples/gcp/sitebloc/dynamic](../examples/gcp/sitebloc/dynamic/) |
