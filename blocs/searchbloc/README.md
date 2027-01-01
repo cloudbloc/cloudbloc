@@ -1,5 +1,13 @@
 # searchbloc
 
+- [Standalone Kubernetes module](terraform/kubernetes/) · [K3s example](../../examples/edge/searchbloc/)
+
+Use this target for a private Meilisearch service on an existing cluster.
+It uses the Kubernetes provider alone. Supply storage and a reference to
+an existing Secret. Cloud IAM, backup export and ingress stay with the caller.
+
+## Existing GKE target
+
 - [gke module](terraform/gke/) · [example](../../examples/gcp/searchbloc/)
 
 Supply an existing namespace. The service is available inside the cluster on

@@ -51,6 +51,10 @@
     }
   },
   "searchbloc": {
+    "kubernetes": {
+      "example": "examples/edge/searchbloc",
+      "release": "blocs/searchbloc"
+    },
     "gke": {
       "legacy": "blocs/gcp/searchbloc",
       "example": "examples/gcp/searchbloc",
