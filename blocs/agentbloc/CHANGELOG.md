@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.0](https://github.com/cloudbloc/cloudbloc/compare/edge-agentbloc-v0.1.0...edge-agentbloc-v0.2.0) (2027-01-01)
+
+
+### Features
+
+* **agentbloc:** bootstrap dedicated Cloudflare Access and tunnel resources ([#90](https://github.com/cloudbloc/cloudbloc/issues/90)) ([8bedfbc](https://github.com/cloudbloc/cloudbloc/commit/8bedfbcd01d452f59a200f3976d6c4e1e047ec73))
+* **agentbloc:** guide private gateway setup through Cloudbloc ([#91](https://github.com/cloudbloc/cloudbloc/issues/91)) ([02f343f](https://github.com/cloudbloc/cloudbloc/commit/02f343f56c8f4c39a28a6fd5baa79c10b3f6c574))
+
 ## 0.1.0 (2026-12-30)
 
 
