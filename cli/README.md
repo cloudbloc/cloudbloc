@@ -1,6 +1,47 @@
 # Cloudbloc CLI preview
 
-Use a trusted Linux checkout with Python 3.10+ and Docker Compose v2 or newer.
+## Try the offline plan from a fresh checkout
+
+Start at the repository root on Linux with Python 3.10+. These commands
+use a temporary copy of the sample and require no cloud credentials,
+Docker daemon or Terraform installation.
+
+```sh
+export PATH="$PWD/cli:$PATH"
+work=$(mktemp -d)
+cp -R examples/appbloc/python "$work/orders"
+cd "$work/orders"
+cloudbloc init
+cloudbloc add appbloc --health /healthz
+cloudbloc env add local --local
+cloudbloc env add pilot --project example-project
+cloudbloc plan --env local --offline
+cloudbloc plan --env pilot --offline
+cloudbloc plan --env pilot --offline --json
+```
+
+Expect the same HTTP workload on port 8080 in both plans. The Cloud Run
+preview reports private ingress, a missing registry and unknown cost.
+Add [promotion settings](#promote-a-tested-source-image) to estimate usage.
+The JSON plan leaves resource changes null until a connected Terraform
+plan is reviewed. No provider or health endpoint is contacted.
+
+Review warnings even on success. The CLI flags a default root probe,
+regions absent from its [offline list](https://docs.cloud.google.com/run/docs/locations)
+and explicit Dockerfile VOLUME instructions in the final stage or a named
+parent. This is a source hint. Base image metadata, shell commands and
+application writes may also require storage. Confirm the app is stateless.
+Malformed settings, mutable images, incompatible state and estimates over
+budget stop the plan. Connected plans reject deletes and replacements.
+
+For a real deployment, configure the intended project, registry, API
+ownership, credentials and state before publishing. Test the health path
+locally, review the digest and Terraform changes, then verify access from
+an authorized internal client. Keep the example project ID for offline use only.
+
+## Local tooling
+
+For local deployment use Docker Compose v2 or newer.
 Run `./cli/cloudbloc doctor` to check Compose and daemon access.
 `./cli/cloudbloc doctor --gcp` checks only that Terraform runs.
 `./cli/install` links the CLI into ~/.local/bin without overwriting existing

@@ -13,6 +13,7 @@ from unittest.mock import patch
 import project
 import deployment
 import detection
+import local
 from build import build_image
 
 CLI = project.ROOT / "cli/cloudbloc"
@@ -143,7 +144,12 @@ elif args[0] not in ("info", "image"):
             try:
                 env = dict(os.environ, PATH=f"{tools}:{os.environ['PATH']}")
                 port = str(server.server_port)
-                for args in (["init"], ["add", "appbloc"], ["deploy", "--local-port", port], ["down"]):
+                with patch("local.time") as clock:
+                    clock.monotonic.side_effect = [0, 1, 61]
+                    with self.assertRaisesRegex(RuntimeError, "Health check failed"):
+                        local.wait_ready(server.server_port, "/missing")
+                for args in (["init"], ["add", "appbloc", "--health", "/healthz"],
+                             ["deploy", "--local-port", port], ["down"]):
                     output = subprocess.check_output([CLI, *args], env=env, text=True, timeout=12)
                     if args[0] == "deploy":
                         self.assertIn(f"http://127.0.0.1:{port}", output)

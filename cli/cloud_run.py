@@ -7,16 +7,43 @@ import tempfile
 from dataclasses import asdict
 from pathlib import Path
 
+import preflight
 from project import ROOT, WORK, SourceApp, Workload, workspace
+from promotion import Options
 
 
 def state_prefix(app: Workload | SourceApp, cloud: dict) -> str:
     return f"cloudbloc/{cloud['project_id']}/{cloud['region']}/{app.app_name}"
 
 
-def preview(app: Workload | SourceApp, cloud: dict, bucket: str | None = None,
-            cost: str | None = None, *, work: Path = WORK) -> str:
-    """Describe the supported topology without Terraform, credentials or state."""
+def preview(app: Workload | SourceApp, cloud: dict, options: Options, *, work: Path, machine: bool) -> str:
+    """Inspect intent and existing workspace metadata without contacting providers."""
+    bucket = options.state_bucket
+    check_target(app, cloud, bucket, work=work)
+    location = f"gs://{bucket}/{state_prefix(app, cloud)}" if bucket else str(work / "gcp")
+    issues = preflight.warnings(app, cloud["region"], options.repository)
+    usage = options.usage
+    cost = usage.check(cloud["region"], app.memory_mib) if usage else None
+    if machine:
+        return json.dumps({
+            "schema": 1,
+            "runtime": "cloud-run",
+            "verified_live": False,
+            "workload": asdict(app),
+            "target": cloud,
+            "repository": options.repository,
+            "state": location,
+            "ingress": "internal",
+            "public_invoker_grant": False,
+            "deletion_protection": True,
+            "persistent_storage": False,
+            "health_verified": False,
+            "resource_changes": None,
+            "usage": asdict(usage) if usage else None,
+            "estimated_monthly_usd": str(usage.estimate(cloud["region"], app.memory_mib)) if usage else None,
+            "cost_summary": cost,
+            "warnings": issues,
+        }, sort_keys=True, indent=2)
     apis = "enable Run and IAM" if cloud["manage_project_services"] else "require Run and IAM"
     account = cloud.get("runtime_service_account")
     identity = f"Existing runtime account {account['email']}" if account else f"Runtime account {app.app_name}-run"
@@ -24,14 +51,14 @@ def preview(app: Workload | SourceApp, cloud: dict, bucket: str | None = None,
         "Offline preview only. Live state, permissions, region and image availability are unchecked.",
         f"Cloud Run service {app.app_name} in {cloud['project_id']} / {cloud['region']}",
         f"Image {app.image}" if isinstance(app, Workload) else "Image from last healthy local release (unchecked).",
-        f"HTTP startup probe on port {app.container_port} at {app.health_path}",
+        f"HTTP startup probe on port {app.container_port} at {app.health_path} (endpoint unverified)",
         f"{identity}. Project APIs — {apis}.",
         "Internal ingress, no public invoker grant, deletion protection enabled.",
         "Stateless only. Local files do not persist.",
-        f"Terraform state in gs://{bucket}/{state_prefix(app, cloud)}"
-        if bucket else f"Terraform state stays in {work}/gcp.",
+        f"Terraform state in {location}",
         f"Scaling target 0–2 instances per revision, 1 CPU and {app.memory_mib} MiB each.",
         cost or "Cost unknown. Budget for requests, compute, logs and network traffic.",
+        *(f"Warning: {message}" for message in issues.values()),
         "Run plan without --offline to check actual changes before deployment.",
     ])
 

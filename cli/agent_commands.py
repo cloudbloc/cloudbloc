@@ -100,5 +100,8 @@ def dispatch(args) -> bool:
     else:
         if args.project or args.enable_apis or args.region != "us-central1" or args.local_port != 8080:
             raise ValueError("Agentbloc targets local K3s. Remove Appbloc deployment options.")
-        invoke("inspect" if args.action == "plan" else "onboard")
+        if args.action == "plan":
+            inspect_gateway(config, args.json)
+        else:
+            invoke("onboard")
     return True
