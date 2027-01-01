@@ -51,6 +51,7 @@ def main() -> None:
     inspect.add_argument("--json", action="store_true")
     plan = commands.add_parser("plan")
     plan.add_argument("--offline", action="store_true", help="Show intent without contacting providers")
+    plan.add_argument("--json", action="store_true", help="Emit machine-readable offline intent")
     publish = commands.add_parser("publish", help="Upload the healthy local release without applying Terraform")
     deploy = commands.add_parser("deploy", help="Deploy the configured workload")
     agent_commands.register(commands, plan, deploy)
@@ -69,6 +70,8 @@ def main() -> None:
     for command in (diff, upgrade):
         command.add_argument("--json", action="store_true")
     args = parser.parse_args()
+    if args.action == "plan" and args.json and not args.offline:
+        parser.error("Use --json with --offline to preview without provider calls.")
     if args.action in {"lock", "diff", "upgrade"}:
         lockfile.run(args)
         return
@@ -154,10 +157,10 @@ def main() -> None:
         parser.error("Cloud destruction is not supported.")
     options = promotion.Options.parse(config.get("promotion", {}))
     work = project.cloud_workspace(cloud, named=profile is not None)
-    cost = options.usage.check(cloud["region"], app.memory_mib) if options.usage else None
     if args.action == "plan" and args.offline:
-        print(cloud_run.preview(app, cloud, options.state_bucket, cost, work=work))
+        print(cloud_run.preview(app, cloud, options, work=work, machine=args.json))
         return
+    cost = options.usage.check(cloud["region"], app.memory_mib) if options.usage else None
     if cost:
         print(cost)
     if isinstance(app, project.SourceApp):

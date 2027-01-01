@@ -13,7 +13,7 @@ by the existing build pipeline.
 
 ```hcl
 module "orders" {
-  source = "git::https://github.com/cloudbloc/cloudbloc.git//blocs/appbloc/terraform/cloud-run?ref=9e47e962bb576ad987cec29cfedd8f70f1487bfa"
+  source = "git::https://github.com/cloudbloc/cloudbloc.git//blocs/appbloc/terraform/cloud-run?ref=6814637793d3c12e3336bb8cba894582730aa010"
 
   project_id              = var.project_id
   region                  = var.region
@@ -33,10 +33,7 @@ This example does not import an existing service.
 
 ## Use an identity managed by your team
 
-The older pin above demonstrates the original defaults. For a new service
-using this checkout, point the module source at the local module as shown
-in the example root, or pin a revision containing `runtime_service_account`.
-Add the following input to the module call:
+For a new service, add the following input to the pinned module call above:
 
 ```hcl
 runtime_service_account = {

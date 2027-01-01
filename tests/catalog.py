@@ -37,7 +37,9 @@ def modules() -> list[Path]:
                 assert path.samefile(legacy / path.name), path
     assert targets == set(Path("blocs").glob("*/terraform/*/")), "Unregistered target"
     assert releases == packages.keys(), "Unmapped release package"
-    return sorted(targets | helpers)
+    # Nested profiles share the parent release but have their own Terraform tests.
+    profiles = {test.parent.parent for module in targets for test in module.glob("*/tests/*.tftest.hcl")}
+    return sorted(targets | helpers | profiles)
 
 
 if __name__ == "__main__":
