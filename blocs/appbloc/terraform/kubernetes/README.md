@@ -11,6 +11,11 @@
 
 This module is designed for **K3s, MicroK8s, and bare-metal Kubernetes**.
 
+For an externally released application on an existing persistent claim, use
+the separate [single-writer profile](single-writer/main.tf). It manages only
+a single-replica Recreate Deployment, not a Service, tunnel, or storage.
+Supply the current image on every plan and serialize with the release process.
+
 ---
 
 # 🚀 Features
