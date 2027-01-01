@@ -1,3 +1,8 @@
+variable "runtime_service_account" {
+  type    = object({ email = string })
+  default = null
+}
+
 variable "memory_mib" {
   type    = number
   default = 512

@@ -67,6 +67,23 @@ network access and live state. The profile name grants no permissions.
 Already have Terraform and a deployment pipeline? Use the
 [Cloud Run module directly](../blocs/appbloc/terraform/cloud-run/).
 
+### Reuse a Cloud Run runtime account
+
+For a new profile with an existing user-managed account in the target
+project, replace these example identifiers:
+
+```sh
+cloudbloc env add staging --project example-staging \
+  --service-account orders-app@example-staging.iam.gserviceaccount.com
+cloudbloc plan --env staging --offline
+```
+
+Use the account email only. The profile stores it in cloudbloc.json.
+Do not supply a key. Appbloc leaves the account and its IAM grants with
+the existing owner. Verify permissions separately. Offline checks validate
+the address and project only. Without the flag, Appbloc manages a dedicated
+account. The CLI refuses identity changes after rendering the target.
+
 ## Set up a private Agentbloc gateway
 
 Use Cloudbloc for both app and gateway projects. From a fresh directory

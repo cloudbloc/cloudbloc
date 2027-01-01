@@ -1,3 +1,16 @@
+variable "runtime_service_account" {
+  description = "Existing user-managed service account in this project. Omit to create a dedicated identity."
+  type        = object({ email = string })
+  default     = null
+  validation {
+    condition = var.runtime_service_account == null ? true : can(regex(
+      "^[a-z][a-z0-9-]{4,28}[a-z0-9]@[a-z][a-z0-9-]{4,28}[a-z0-9][.]iam[.]gserviceaccount[.]com$",
+      var.runtime_service_account.email
+    ))
+    error_message = "Provide a user-managed service account email."
+  }
+}
+
 variable "memory_mib" {
   type        = number
   default     = 512

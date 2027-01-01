@@ -41,8 +41,15 @@ class Profile:
             return cls(name, runtime, port)
         if runtime == "k3s" and set(spec) == {"runtime"}:
             return cls(name, runtime)
-        if runtime == "cloud-run" and set(spec) == {"runtime", "project_id", "region", "manage_project_services"}:
+        cloud_fields = {"runtime", "project_id", "region", "manage_project_services"}
+        if runtime == "cloud-run" and set(spec) - {"service_account"} == cloud_fields:
             cloud = project.cloud_settings(spec["project_id"], spec["region"], spec["manage_project_services"])
+            if "service_account" in spec:
+                email = spec["service_account"]
+                domain = f"@{cloud['project_id']}.iam.gserviceaccount.com"
+                if not isinstance(email, str) or not re.fullmatch(r"[a-z][a-z0-9-]{4,28}[a-z0-9]" + re.escape(domain), email):
+                    raise ValueError("Use a user-managed service account email from the target project.")
+                cloud["runtime_service_account"] = {"email": email}
             return cls(name, runtime, cloud=cloud)
         raise ValueError(f"Invalid or unsupported environment settings for {name}.")
 
@@ -73,6 +80,7 @@ def register(commands) -> None:
     target.add_argument("--project")
     target.add_argument("--k3s", action="store_true")
     add.add_argument("--region")
+    add.add_argument("--service-account", help="Existing Cloud Run runtime service account email")
     add.add_argument("--enable-apis", action="store_true")
     add.add_argument("--local-port", type=int)
 
@@ -86,6 +94,8 @@ def manage(args) -> None:
         return
     if args.name in profiles:
         raise ValueError("Environment already exists.")
+    if args.service_account is not None and args.project is None:
+        raise ValueError("--service-account requires --project.")
     if args.project is None and (args.region is not None or args.enable_apis):
         raise ValueError("Region and API ownership require --project.")
     if not args.local and args.local_port is not None:
@@ -97,6 +107,8 @@ def manage(args) -> None:
     else:
         cloud = project.cloud_settings(args.project, "us-central1" if args.region is None else args.region, args.enable_apis)
         spec = {"runtime": "cloud-run", **cloud}
+        if args.service_account is not None:
+            spec["service_account"] = args.service_account
     config.setdefault("environments", {})[args.name] = spec
     profile = parse(config)[args.name]
     if profile.product not in config:

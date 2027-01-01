@@ -3,7 +3,7 @@
 Use the [Terraform root](../../../../examples/gcp/appbloc/cloud-run/) or the
 [CLI walkthrough](../../../../cli/). The module deploys a digest-pinned stateless
 image with an HTTP startup probe, internal ingress, deletion protection and
-a dedicated runtime identity. Supply caller IAM and network access separately.
+a dedicated runtime identity by default. Supply caller IAM and network access separately.
 
 ## Add a service to an existing Terraform root
 
@@ -29,4 +29,30 @@ beforehand. Review the plan for a new internal service and its dedicated
 runtime service account. The module leaves networking, caller IAM, registry,
 state storage and CI under your control. It requires no Cloudbloc CLI or
 foundation. Check for existing service and account names before adoption.
-This example does not import an existing service or reuse its identity.
+This example does not import an existing service.
+
+## Use an identity managed by your team
+
+The older pin above demonstrates the original defaults. For a new service
+using this checkout, point the module source at the local module as shown
+in the example root, or pin a revision containing `runtime_service_account`.
+Add the following input to the module call:
+
+```hcl
+runtime_service_account = {
+  email = module.identity.orders_email
+}
+```
+
+Supply a user-managed account in the service's GCP project. The enclosing
+object lets Terraform determine ownership even when the email is known
+only at apply time. Appbloc attaches the identity without creating the
+account or granting roles. The operator supplies deployment permissions
+and runtime access. Review the account's permissions before deploying.
+
+When upgrading an existing stack, leave the input unset. Terraform moves
+`google_service_account.runtime` to `google_service_account.runtime[0]`.
+Review the plan for a move without replacement. The managed account has
+`prevent_destroy` while its resource block remains configured. Changing
+ownership or retiring that account requires a separate migration review.
+Do not remove the module to bypass this protection.

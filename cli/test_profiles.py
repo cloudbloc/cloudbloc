@@ -50,6 +50,34 @@ class ProfileTests(unittest.TestCase):
         self.assertEqual(inputs["memory_mib"], 1024)
         self.assertFalse(json.loads(self.call("diff", "--json"))["changed"])
 
+    def test_existing_service_account_is_scoped_to_its_profile(self):
+        email = "orders-app@example-project.iam.gserviceaccount.com"
+        self.call("env", "add", "prod", "--project", "example-project", "--service-account", email)
+        self.call("env", "add", "stage", "--project", "example-stage")
+        self.assertIn(email, self.call("plan", "--env", "prod", "--offline"))
+        self.assertNotIn(email, self.call("plan", "--env", "stage", "--offline"))
+        self.call("render", "--env", "prod")
+        self.call("render", "--env", "stage")
+        targets = project.WORK / "targets"
+        prod = targets / "example-project/gcp/workload.auto.tfvars.json"
+        stage = targets / "example-stage/gcp/workload.auto.tfvars.json"
+        self.assertEqual(json.loads(prod.read_text())["runtime_service_account"], {"email": email})
+        self.assertIsNone(json.loads(stage.read_text())["runtime_service_account"])
+
+        config = json.loads(project.CONFIG.read_text())
+        del config["environments"]["prod"]["service_account"]
+        config["environments"]["stage"]["service_account"] = email.replace("example-project", "example-stage")
+        project.CONFIG.write_text(json.dumps(config))
+        for name in ("prod", "stage"):
+            self.assertIn("identity changed", self.call("render", "--env", name, fails=True))
+
+    def test_invalid_runtime_accounts_do_not_modify_configuration(self):
+        original = project.CONFIG.read_bytes()
+        for email in ("bad", "orders-app@other-project.iam.gserviceaccount.com", ""):
+            self.call("env", "add", "prod", "--project", "example-project", "--service-account", email, fails=True)
+        self.call("env", "add", "local", "--local", "--service-account", "bad", fails=True)
+        self.assertEqual(project.CONFIG.read_bytes(), original)
+
     def test_distinct_cloud_projects_keep_state_and_backends_separate(self):
         config = json.loads(project.CONFIG.read_text())
         config["promotion"] = {"state_bucket": "example-state"}
