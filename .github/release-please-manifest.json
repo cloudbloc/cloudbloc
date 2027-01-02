@@ -1,10 +1,10 @@
 {
   "blocs/appbloc/terraform/gke": "1.0.0",
   "blocs/obsbloc": "1.1.0",
-  "blocs/searchbloc": "1.1.0",
+  "blocs/searchbloc": "1.2.0",
   "blocs/sitebloc": "0.1.0",
   "blocs/dropbloc": "1.0.0",
-  "modules/gcp/backup-bucket": "0.1.0",
+  "modules/gcp/backup-bucket": "0.2.0",
   "modules/gcp/cloudarmor": "0.3.0",
   "modules/gcp/gke": "0.3.0",
   "blocs/appbloc/terraform/kubernetes": "0.4.0",
