@@ -1,5 +1,6 @@
 """Offline review of the installed Cloudbloc bundle used by a project."""
 
+from dataclasses import asdict
 import hashlib
 import json
 import re
@@ -9,6 +10,8 @@ from pathlib import Path
 import configuration
 import customization
 import project
+import rendering
+import service_merge
 
 LOCK = Path("cloudbloc.lock")
 COMPONENTS = {
@@ -100,8 +103,8 @@ def review() -> tuple[dict, dict]:
     proposed = candidate(config)
     if "service" in locked:
         record = locked["service"]
-        if record["active"]:
-            customization.resolve(record)
+        if "appbloc" not in proposed["components"]:
+            raise ValueError("Restore the registered Appbloc before reviewing a custom lock.")
         proposed.update(schema=2, service=record)
     old, new = locked["components"], proposed["components"]
     changes = {
@@ -109,8 +112,16 @@ def review() -> tuple[dict, dict]:
         for name in COMPONENTS if old.get(name) != new.get(name)
     }
     report = {"changed": locked != proposed, "changes": changes}
+    record = locked.get("service")
+    if record and record["active"]:
+        detail = service_merge.preview(record).report()
+        report["service"] = detail
+        report["changed"] |= detail["upstream_changed"]
     if "appbloc" in config:
-        sources = configuration.resolve(config["appbloc"]).sources
+        resolved = configuration.resolve(config["appbloc"])
+        sources = resolved.sources
+        inputs = {"configuration": config, "resolved": asdict(resolved.app)}
+        report["inputs_sha256"] = rendering.digest(json.dumps(inputs, sort_keys=True).encode())
         report["overrides"] = sorted(k for k, v in sources.items() if v == str(configuration.OVERRIDE))
         report["memory_mib"] = {
             "before_default": locked["defaults"].get("memory_mib"),
@@ -132,6 +143,8 @@ def describe(report: dict) -> str:
         lines.append("Appbloc memory default: {before_default} -> {after_default} MiB "
                      "(current source: {source})".format(**memory))
         lines.append("Preserved overrides: " + (", ".join(report["overrides"]) or "none"))
+    if "service" in report:
+        lines.append(service_merge.describe(report["service"]))
     return "\n".join(lines)
 
 
@@ -180,7 +193,15 @@ def run(args) -> None:
     if args.json and not preview:
         raise ValueError("Use cloudbloc upgrade --plan with --json.")
     print(json.dumps(report, sort_keys=True, indent=2) if args.json else describe(report))
-    if preview or not report["changed"]:
+    if preview:
+        return
+    if "service" in report:
+        detail = report["service"]
+        if detail["upstream_changed"]:
+            raise ValueError("Service review required. Keep the previous revision until reconciled.")
+        if not detail["compatible"]:
+            raise ValueError(detail["issue"])
+    if not report["changed"]:
         return
     if input("Replace cloudbloc.lock only? Type upgrade to confirm: ") != "upgrade":
         raise ValueError("Upgrade cancelled.")
