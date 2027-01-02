@@ -46,6 +46,10 @@ class ConfigurationTests(unittest.TestCase):
         self.assertNotIn("memory_mib", json.loads(self.base)["appbloc"])
         # Simulate installing a later CLI with a different default in an isolated copy.
         upgraded = shutil.copytree(CLI.parent, Path("new-cli"), ignore=shutil.ignore_patterns("__pycache__"))
+        # Inspection also identifies the Cloud Run template in the installed checkout.
+        template = Path("blocs/appbloc/terraform/cloud-run/service.tf")
+        template.parent.mkdir(parents=True)
+        shutil.copyfile(project.ROOT / template, template)
         model = upgraded / "project.py"
         model.write_text(model.read_text().replace("DEFAULT_MEMORY_MIB = 512", "DEFAULT_MEMORY_MIB = 1024"))
         for cli, expected in ((CLI, 512), (upgraded / "cloudbloc", 1024)):

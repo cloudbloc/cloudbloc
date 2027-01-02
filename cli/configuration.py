@@ -29,11 +29,15 @@ class Resolution:
     app: SourceApp | Workload
     sources: dict[str, str]
 
-    def describe(self, *, machine: bool) -> str:
+    def describe(self, *, machine: bool, service: dict) -> str:
         values = asdict(self.app)
         if machine:
-            return json.dumps({"appbloc": values, "sources": self.sources}, indent=2, sort_keys=True)
-        return "\n".join(f"{key} = {value} ({self.sources[key]})" for key, value in values.items())
+            return json.dumps({"appbloc": values, "sources": self.sources, "service": service}, indent=2, sort_keys=True)
+        lines = [f"{key} = {value} ({self.sources[key]})" for key, value in values.items()]
+        lines.append(f"Cloud Run service: {service['source']}")
+        if service["customized"]:
+            lines.append(f"Service settings: {service['settings']}")
+        return "\n".join(lines)
 
 
 def resolve(spec: dict) -> Resolution:

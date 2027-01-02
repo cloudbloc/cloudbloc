@@ -7,7 +7,12 @@ import tempfile
 from dataclasses import asdict
 from pathlib import Path
 
+import configuration
+import customization
+import lockfile
 import preflight
+import project
+import service_plan
 import rendering
 from project import WORK, SourceApp, Workload, workspace
 from promotion import Options
@@ -17,8 +22,12 @@ def state_prefix(app: Workload | SourceApp, cloud: dict) -> str:
     return f"cloudbloc/{cloud['project_id']}/{cloud['region']}/{app.app_name}"
 
 
-def preview(app: Workload | SourceApp, cloud: dict, options: Options, *, work: Path, machine: bool) -> str:
+def preview(
+    app: Workload | SourceApp, cloud: dict, options: Options, *,
+    work: Path, machine: bool, service: customization.Service | None = None,
+) -> str:
     """Inspect intent and existing workspace metadata without contacting providers."""
+    service = service or lockfile.service()
     bucket = options.state_bucket
     check_target(app, cloud, bucket, work=work)
     location = f"gs://{bucket}/{state_prefix(app, cloud)}" if bucket else str(work / "gcp")
@@ -29,6 +38,7 @@ def preview(app: Workload | SourceApp, cloud: dict, options: Options, *, work: P
         return json.dumps({
             "schema": 1,
             "runtime": "cloud-run",
+            "service": service.describe(),
             "verified_live": False,
             "workload": asdict(app),
             "target": cloud,
@@ -54,6 +64,7 @@ def preview(app: Workload | SourceApp, cloud: dict, options: Options, *, work: P
         f"Image {app.image}" if isinstance(app, Workload) else "Image from last healthy local release (unchecked).",
         f"HTTP startup probe on port {app.container_port} at {app.health_path} (endpoint unverified)",
         f"{identity}. Project APIs — {apis}.",
+        f"Service source: {service.describe()['source']} (settings: {service.edits or {}})",
         "Internal ingress, no public invoker grant, deletion protection enabled.",
         "Stateless only. Local files do not persist.",
         f"Terraform state in {location}",
@@ -97,11 +108,15 @@ def check_target(app: Workload | SourceApp, cloud: dict, bucket: str | None, *, 
     return desired
 
 
-def render(app: Workload, cloud: dict, bucket: str | None = None, *, work: Path = WORK) -> Path:
+def render(
+    app: Workload, cloud: dict, bucket: str | None = None, *,
+    work: Path = WORK, service: customization.Service | None = None,
+) -> Path:
+    service = service or lockfile.service()
     backend = check_target(app, cloud, bucket, work=work)
     workspace()
     target = work / "gcp"
-    rendering.install(target, app, cloud, backend, rendering.SERVICE.read_bytes())
+    rendering.install(target, app, cloud, backend, service.content)
     return target
 
 
@@ -114,10 +129,30 @@ def review(plan: dict) -> None:
             raise ValueError(f"Refusing destructive or unknown change at {resource['address']}.")
 
 
-def run(action: str, app: Workload, cloud: dict, bucket: str | None = None, *, work: Path = WORK) -> None:
+def approval_inputs(target: Path) -> dict:
+    """Bind a custom deployment to its inputs and provider selection."""
+    lockfile.enforce()
+    files = rendering.existing(target)
+    for path in (project.CONFIG, configuration.OVERRIDE, lockfile.LOCK, customization.FILE,
+                 target / ".terraform.lock.hcl", target / ".terraform/terraform.tfstate"):
+        if path.is_symlink():
+            raise ValueError(f"Refusing linked approval input {path}.")
+        if path.exists():
+            files[str(path)] = path.read_bytes()
+    return rendering.hashes(files)
+
+
+def run(
+    action: str, app: Workload, cloud: dict, bucket: str | None = None, *,
+    work: Path = WORK, service: customization.Service | None = None,
+) -> None:
     if action not in {"render", "plan", "deploy"}:
         raise ValueError("Cloud destruction is not supported. Use Terraform after reviewing state.")
-    target = render(app, cloud, bucket, work=work)
+    service = service or lockfile.service()
+    custom = service.edits is not None
+    if custom and lockfile.service() != service:
+        raise ValueError("Service changed before render.")
+    target = render(app, cloud, bucket, work=work, service=service)
     print(f"Internal Cloud Run in {cloud['project_id']} / {cloud['region']} with 0–2 instances.")
     location = f"gs://{bucket}/{state_prefix(app, cloud)}" if bucket else target
     print("Usage, logs and networking can incur charges. State location:", location)
@@ -127,19 +162,27 @@ def run(action: str, app: Workload, cloud: dict, bucket: str | None = None, *, w
         raise ValueError("Unset Terraform command, data directory and workspace overrides first.")
     terraform = ["terraform", f"-chdir={target}"]
     subprocess.run([*terraform, "init", "-input=false"], check=True)
+    approved = approval_inputs(target) if custom else None
     # Separate concurrent reviews and remove the sensitive plan on every exit.
     with tempfile.TemporaryDirectory(dir=target.resolve()) as directory:
         plan = Path(directory) / "review.tfplan"
         result = subprocess.run([
             *terraform, "plan", "-input=false", "-detailed-exitcode", f"-out={plan}",
         ])
-        if result.returncode == 0:
+        if result.returncode == 0 and not custom:
             return
-        if result.returncode != 2:
+        if result.returncode not in (0, 2):
             raise RuntimeError("Terraform plan failed.")
-        review(json.loads(subprocess.check_output([*terraform, "show", "-json", str(plan)])))
-        if action == "plan":
+        plan_digest = rendering.digest(plan.read_bytes()) if custom else None
+        saved = json.loads(subprocess.check_output([*terraform, "show", "-json", str(plan)]))
+        review(saved)
+        if custom:
+            service_plan.review(saved, app, cloud, service.edits)
+        if action == "plan" or result.returncode == 0:
             return
         if input("Type the project ID to apply this plan and accept usage charges: ") != cloud["project_id"]:
             raise ValueError("Cancelled before apply.")
+        if custom and (approval_inputs(target) != approved or lockfile.service() != service
+                       or rendering.digest(plan.read_bytes()) != plan_digest):
+            raise ValueError("Review changed. Run cloudbloc plan again.")
         subprocess.run([*terraform, "apply", "-input=false", str(plan)], check=True)

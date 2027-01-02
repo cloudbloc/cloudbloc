@@ -79,6 +79,9 @@ class SourceTests(unittest.TestCase):
         Path("overrides").mkdir()
         Path("overrides/appbloc.json").write_text("{}")
         Path("overrides/other").touch()
+        Path("overrides/appbloc/cloud-run").mkdir(parents=True)
+        Path("overrides/appbloc/cloud-run/service.tf").write_text("private")
+        Path("Dockerfile").write_text("FROM scratch\nCOPY . /app\n")
         run.side_effect = docker
         tag = build_image()
         self.assertEqual(tag, "cloudbloc-local:" + "a" * 64)
