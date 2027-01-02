@@ -1,0 +1,9 @@
+{
+  "namespace": "monitoring-demo",
+  "admin_secret": "grafana-admin",
+  "images": {
+    "grafana": "example.invalid/grafana@sha256:1111111111111111111111111111111111111111111111111111111111111111",
+    "prometheus": "example.invalid/prometheus@sha256:2222222222222222222222222222222222222222222222222222222222222222"
+  },
+  "retention_hours": 48
+}

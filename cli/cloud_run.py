@@ -133,7 +133,7 @@ def approval_inputs(target: Path) -> dict:
     """Bind a custom deployment to its inputs and provider selection."""
     lockfile.enforce()
     files = rendering.existing(target)
-    for path in (project.CONFIG, configuration.OVERRIDE, lockfile.LOCK, customization.FILE,
+    for path in (project.CONFIG, configuration.OVERRIDE, lockfile.LOCK, customization.CLOUD_RUN.override,
                  target / ".terraform.lock.hcl", target / ".terraform/terraform.tfstate"):
         if path.is_symlink():
             raise ValueError(f"Refusing linked approval input {path}.")

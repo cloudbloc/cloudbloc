@@ -5,6 +5,8 @@ import re
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
+import targets
+
 CONFIG = Path("cloudbloc.json")
 WORK = Path(".cloudbloc")
 ROOT = Path(__file__).resolve().parents[1]
@@ -79,7 +81,7 @@ def unique_fields(pairs: list[tuple[str, object]]) -> dict:
 
 def settings() -> tuple[dict, dict | None]:
     data = json.loads(CONFIG.read_text(), object_pairs_hook=unique_fields)
-    if not isinstance(data, dict) or set(data) - {"gcp", "appbloc", "agentbloc", "promotion", "environments"}:
+    if not isinstance(data, dict) or set(data) - {"gcp", "appbloc", "agentbloc", "promotion", "environments", *targets.KUBERNETES}:
         raise ValueError("Unsupported project setting.")
     if "agentbloc" in data and data["agentbloc"] is not True:
         raise ValueError("Expected agentbloc registration to be true.")
@@ -88,6 +90,7 @@ def settings() -> tuple[dict, dict | None]:
         if not isinstance(cloud, dict) or set(cloud) != {"project_id", "region", "manage_project_services"}:
             raise ValueError("Expected only project_id, region and manage_project_services in gcp.")
         cloud = cloud_settings(cloud["project_id"], cloud["region"], cloud["manage_project_services"])
+    targets.standalone(data)
     return data, cloud
 
 
@@ -133,5 +136,8 @@ def workspace() -> Path:
     if WORK.is_symlink():
         raise ValueError("Use a local .cloudbloc directory, not a symbolic link.")
     WORK.mkdir(mode=0o700, exist_ok=True)
-    (WORK / ".gitignore").write_text("*\n")
+    ignore = WORK / ".gitignore"
+    if ignore.is_symlink():
+        raise ValueError("Refusing a linked workspace ignore file.")
+    ignore.write_text("*\n")
     return WORK

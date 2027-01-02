@@ -8,7 +8,7 @@ from pathlib import Path
 
 import customization
 import rendering
-import service_contract
+from targets import CLOUD_RUN, Target, lookup
 
 
 def difference(before: bytes, after: bytes, source: str, result: str) -> str:
@@ -45,6 +45,7 @@ class Preview:
     conflicts: int
     staged: bool = False
     reviewed_sha256: str | None = None
+    target: Target = CLOUD_RUN
 
     @property
     def changed(self) -> bool:
@@ -56,7 +57,7 @@ class Preview:
             issue = "Resolve the conflict markers before accepting the upgrade."
         else:
             try:
-                service_contract.validate(self.upstream.decode(), self.candidate.decode())
+                self.target.validate(self.upstream.decode(), self.candidate.decode())
             except ValueError as exc:
                 issue = str(exc)
         if self.staged:
@@ -68,8 +69,8 @@ class Preview:
         else:
             status = "current"
         return {
-            "target": customization.TARGET,
-            "path": str(customization.FILE),
+            "target": self.target.key,
+            "path": str(self.target.override),
             "base_sha256": rendering.digest(self.base),
             "local_changed": rendering.digest(self.local) != (self.reviewed_sha256 or rendering.digest(self.base)),
             "local_sha256": rendering.digest(self.local),
@@ -87,15 +88,16 @@ class Preview:
 
 
 def preview(record: dict, *, staged: bool = False) -> Preview:
-    customization.check_path()
+    target = lookup(record["target"])
+    customization.check_path(target)
     base = record["base"].encode()
-    local = customization.FILE.read_bytes()
-    upstream = rendering.SERVICE.read_bytes()
+    local = target.override.read_bytes()
+    upstream = target.upstream.read_bytes()
     if staged:
         candidate, conflicts = local, local.count(b"<<<<<<< ")
     else:
         candidate, conflicts = merge(base, local, upstream)
-    return Preview(base, local, upstream, candidate, conflicts, staged, record.get("reviewed_sha256"))
+    return Preview(base, local, upstream, candidate, conflicts, staged, record.get("reviewed_sha256"), target)
 
 
 def describe(report: dict) -> str:

@@ -7,10 +7,11 @@ from dataclasses import asdict
 from pathlib import Path
 
 from project import ROOT, Workload, unique_fields
+from targets import CLOUD_RUN
 
-MODULE = ROOT / "blocs/appbloc/terraform/cloud-run"
+MODULE = CLOUD_RUN.module
 EXAMPLE = ROOT / "examples/gcp/appbloc/cloud-run"
-SERVICE = MODULE / "service.tf"
+SERVICE = CLOUD_RUN.upstream
 MANIFEST = ".cloudbloc-files.json"
 INPUTS = "workload.auto.tfvars.json"
 
@@ -19,20 +20,28 @@ def digest(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def module_files(directory: Path, product: str) -> dict[str, bytes]:
+    files = {}
+    for path in directory.glob("*.tf"):
+        if path.resolve() != path or not path.is_file():
+            raise ValueError("Expected regular Terraform module files.")
+        files[f"{product}/{path.name}"] = path.read_bytes()
+    return files
+
+
 def sources(service: bytes) -> dict[str, bytes]:
     root = {file.name: file.read_bytes() for file in EXAMPLE.glob("*.tf")}
     root["main.tf"] = root["main.tf"].replace(
         b"../../../../blocs/appbloc/terraform/cloud-run", b"./appbloc"
     )
-    for path in MODULE.glob("*.tf"):
-        root[f"appbloc/{path.name}"] = path.read_bytes()
+    root.update(module_files(MODULE, "appbloc"))
     root["appbloc/service.tf"] = service
     return root
 
 
-def existing(target: Path) -> dict[str, bytes]:
+def existing(target: Path, product: str = "appbloc") -> dict[str, bytes]:
     files = {}
-    for folder in (target, target / "appbloc"):
+    for folder in (target, target / product):
         if folder.is_symlink():
             raise ValueError("Refusing linked Terraform directory.")
         for path in folder.glob("*"):
@@ -47,13 +56,17 @@ def hashes(files: dict[str, bytes]) -> dict[str, str]:
     return {name: digest(content) for name, content in files.items()}
 
 
+def verify_manifest(target: Path, current: dict[str, bytes]) -> None:
+    recorded = json.loads((target / MANIFEST).read_text(), object_pairs_hook=unique_fields)
+    if recorded != hashes(current):
+        raise ValueError("Generated Terraform changed. Review the workspace before rendering.")
+
+
 def owned_files(target: Path, current: dict[str, bytes]) -> set[str]:
     """Never use a manifest entry as a path. Only retire known, unchanged HCL."""
     manifest = target / MANIFEST
     if manifest.exists():
-        recorded = json.loads(manifest.read_text(), object_pairs_hook=unique_fields)
-        if recorded != hashes(current):
-            raise ValueError("Generated Terraform changed. Review the workspace before rendering.")
+        verify_manifest(target, current)
         return set(current)
 
     # Adopt only matching legacy templates, including the original combined resource.
@@ -74,17 +87,27 @@ def install(target: Path, app: Workload, cloud: dict, backend: str | None, servi
     for name in (INPUTS, "backend.tf.json"):
         current.pop(name, None)
     previous = owned_files(target, current)
-    files[MANIFEST] = json.dumps(hashes(files), sort_keys=True, indent=2).encode()
+    extra = {}
     if backend:
-        files["backend.tf.json"] = backend.encode()
+        extra["backend.tf.json"] = backend.encode()
     # Explicit null prevents TF_VAR values from changing the default identity.
     values = {**asdict(app), "runtime_service_account": None, **cloud}
-    files[INPUTS] = json.dumps(values, indent=2).encode()
+    extra[INPUTS] = json.dumps(values, indent=2).encode()
+    write_files(target, "appbloc", files, previous, extra=extra)
 
-    (target / "appbloc").mkdir(parents=True, exist_ok=True)
+
+def write_files(
+    target: Path, product: str, files: dict[str, bytes], previous: set[str], *,
+    extra: dict[str, bytes] | None = None,
+) -> None:
+    """Only write reviewed sources and retire names checked against the manifest."""
+    manifest = json.dumps(hashes(files), sort_keys=True, indent=2).encode()
+    files = {**files, **(extra or {}), MANIFEST: manifest}
+
+    (target / product).mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=target) as directory:
         stage = Path(directory)
-        (stage / "appbloc").mkdir()
+        (stage / product).mkdir()
         for name, content in files.items():
             (stage / name).write_bytes(content)
         for name in previous - files.keys():

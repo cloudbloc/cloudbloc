@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Manage an HTTP app or a private Agentbloc gateway."""
+"""Manage Cloudbloc workloads and render standalone Terraform."""
 
 import argparse
 import json
@@ -13,11 +13,13 @@ import configuration
 import deployment
 import detection
 import doctor
+import kube_commands
 import local
 import lockfile
 import profiles
 import project
 import promotion
+import targets
 
 
 def main() -> None:
@@ -34,11 +36,13 @@ def main() -> None:
     mode.add_argument("--dry-run", action="store_true")
     mode.add_argument("--stop", action="store_true")
     init = commands.add_parser("init", help="Create cloudbloc.json")
-    targets = init.add_mutually_exclusive_group()
-    targets.add_argument("--local", action="store_true")
-    targets.add_argument("--gcp", action="store_true")
+    destinations = init.add_mutually_exclusive_group()
+    destinations.add_argument("--local", action="store_true")
+    destinations.add_argument("--gcp", action="store_true")
+    products = ["appbloc", "agentbloc", *targets.KUBERNETES]
     add = commands.add_parser("add", help="Register a workload")
-    add.add_argument("product", choices=["appbloc", "agentbloc"])
+    add.add_argument("product", choices=products)
+    add.add_argument("--inputs", help="Standalone Kubernetes module inputs (JSON file)")
     add.add_argument("--hostname")
     add.add_argument("--namespace")
     add.add_argument("--name")
@@ -48,14 +52,16 @@ def main() -> None:
     add.add_argument("--port", type=int, default=None)
     add.add_argument("--health", default="/")
     inspect = commands.add_parser("inspect", help="Explain the effective workload without deploying")
-    inspect.add_argument("product", choices=["appbloc", "agentbloc"])
+    inspect.add_argument("product", choices=products)
     inspect.add_argument("--json", action="store_true")
     plan = commands.add_parser("plan")
     plan.add_argument("--offline", action="store_true", help="Show intent without contacting providers")
     plan.add_argument("--json", action="store_true", help="Emit machine-readable offline intent")
     publish = commands.add_parser("publish", help="Upload the healthy local release without applying Terraform")
     deploy = commands.add_parser("deploy", help="Deploy the configured workload")
-    agent_commands.register(commands, plan, deploy)
+    plan.add_argument("product", nargs="?", choices=products)
+    deploy.add_argument("product", nargs="?", choices=["appbloc", "agentbloc"])
+    agent_commands.register(commands)
     deployments = [plan, publish, commands.add_parser("render"), deploy, commands.add_parser("down")]
     for command in [init, *deployments]:
         command.add_argument("--project", help="GCP project ID, also selects Cloud Run")
@@ -64,9 +70,9 @@ def main() -> None:
         if command is not init:
             command.add_argument("--env")
             command.add_argument("--local-port", type=int)
-    customize = commands.add_parser("customize", help="Edit the Appbloc Cloud Run service in this project")
-    customize.add_argument("product", choices=["appbloc"])
-    customize.add_argument("--target", required=True, choices=["cloud-run"])
+    customize = commands.add_parser("customize", help="Edit the selected Terraform target in this project")
+    customize.add_argument("product", choices=["appbloc", *targets.KUBERNETES])
+    customize.add_argument("--target", required=True, choices=sorted({target.runtime for target in targets.TARGETS.values()}))
     customize.add_argument("--reset", action="store_true", help="Use upstream without deleting local edits")
     commands.add_parser("lock", help="Record installed components for this project")
     diff = commands.add_parser("diff", help="Compare installed components with cloudbloc.lock")
@@ -80,13 +86,16 @@ def main() -> None:
     if args.action == "plan" and args.json and not args.offline:
         parser.error("Use --json with --offline to preview without provider calls.")
     if args.action == "customize":
-        lockfile.customize(reset=args.reset)
+        target = targets.lookup(f"{args.product}/{args.target}")
+        lockfile.customize(target, reset=args.reset)
         return
     if args.action in {"lock", "diff", "upgrade"}:
         lockfile.run(args)
         return
     if args.action in {"plan", "deploy", "publish", "render", "adapter", "rotate", "add", "down", "env"}:
         lockfile.enforce()
+    if kube_commands.dispatch(args):
+        return
     if args.action == "env":
         profiles.manage(args)
         return

@@ -21,6 +21,8 @@ while read -r module; do
   terraform -chdir="$target" validate -no-color
   if [[ "$module" == blocs/appbloc/terraform/cloud-run ]]; then
     python3 -B tests/service_upgrade.py "$target/.terraform/providers"
+  elif [[ "$module" == blocs/obsbloc/terraform/kubernetes || "$module" == blocs/searchbloc/terraform/kubernetes ]]; then
+    python3 -B tests/kubernetes_upgrade.py "$module" "$target/.terraform/providers"
   fi
   if [[ -f "$module/tests/promotion.tftest.hcl" ]]; then
     cp examples/appbloc/workload.json "$target/workload.tfvars.json"

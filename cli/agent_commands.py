@@ -13,9 +13,7 @@ GATEWAY = Path("cloudbloc-agentbloc")
 CLI = project.ROOT / "blocs/agentbloc/cli/agentbloc"
 
 
-def register(commands, plan, deploy) -> None:
-    for command in (plan, deploy):
-        command.add_argument("product", nargs="?", choices=["appbloc", "agentbloc"])
+def register(commands) -> None:
     adapter = commands.add_parser("adapter", help="develop Agentbloc adapters")
     actions = adapter.add_subparsers(dest="operation", required=True)
     add = actions.add_parser("add")
