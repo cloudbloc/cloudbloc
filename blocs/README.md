@@ -11,6 +11,7 @@ Choose the product first. Follow a target to its Terraform implementation. See [
 | [dropbloc](dropbloc/) | [kubernetes](dropbloc/terraform/kubernetes/) | [examples/edge/dropbloc](../examples/edge/dropbloc/) |
 | [guardbloc](guardbloc/) | [compose](guardbloc/terraform/compose/) | [examples/edge/guardbloc](../examples/edge/guardbloc/) |
 | [homebloc](homebloc/) | [compose](homebloc/terraform/compose/) | [examples/edge/homebloc](../examples/edge/homebloc/) |
+| [obsbloc](obsbloc/) | [kubernetes](obsbloc/terraform/kubernetes/) | [examples/edge/obsbloc](../examples/edge/obsbloc/) |
 | [obsbloc](obsbloc/) | [gke](obsbloc/terraform/gke/) | [examples/gcp/obsbloc](../examples/gcp/obsbloc/) |
 | [searchbloc](searchbloc/) | [kubernetes](searchbloc/terraform/kubernetes/) | [examples/edge/searchbloc](../examples/edge/searchbloc/) |
 | [searchbloc](searchbloc/) | [gke](searchbloc/terraform/gke/) | [examples/gcp/searchbloc](../examples/gcp/searchbloc/) |
