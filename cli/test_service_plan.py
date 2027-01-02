@@ -100,7 +100,8 @@ class ServicePlanTests(unittest.TestCase):
 
     def test_unknown_values_and_ownership_changes(self):
         change = self.changes[0]["change"]
-        for mask in ({"ingress": True}, {"template": [{"service_account": True}]}):
+        for mask in ({"ingress": True}, {"template": [{"service_account": True}]},
+                     {"labels": True}, {"labels": {"team": True}}):
             change["after_unknown"] = mask
             with self.assertRaisesRegex(ValueError, "unknown"):
                 self.check()

@@ -78,6 +78,27 @@ class UpgradeTests(unittest.TestCase):
         self.assertFalse(service_draft.RECEIPT.exists())
         self.assertFalse(lockfile.review()[1]["changed"])
 
+    def test_resume_after_upgrading_with_override_disabled(self):
+        base = self.upstream.replace(b"period_seconds    = 5", b"period_seconds    = 4")
+        local = base.replace(b"  template {", b'  template {\n    timeout = "90s"')
+        self.previous_release(base, local)
+        with contextlib.redirect_stdout(io.StringIO()):
+            lockfile.customize(reset=True)
+            self.upgrade()
+            self.assertIsNone(lockfile.service().edits)
+            lockfile.customize(reset=False)
+        self.assertEqual(self.source.read_bytes(), local)
+        with self.assertRaisesRegex(ValueError, "Upstream service changed"):
+            lockfile.service()
+        self.assertEqual(lockfile.review()[1]["next_action"], "cloudbloc upgrade --stage")
+        self.git("add", str(lockfile.LOCK))
+        self.git("-c", "user.name=Example", "-c", "user.email=test@example.invalid",
+                 "-c", "commit.gpgsign=false", "commit", "-qm", "resume customization")
+        self.upgrade(stage=True, answer="stage")
+        self.upgrade()
+        self.assertEqual(lockfile.service().edits, {"timeout": "90s"})
+        self.assertIn(b"period_seconds    = 5", self.source.read_bytes())
+
     def test_local_only_review_and_same_key_race(self):
         self.previous_release(self.upstream, self.upstream)
         lockfile.save({**lockfile.candidate(project.settings()[0]), "schema": 2,

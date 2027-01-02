@@ -90,9 +90,10 @@ def select(record: dict | None, revision: str, *, reset: bool) -> dict:
     if record and record["active"]:
         raise ValueError(f"Already customized. Edit {FILE}.")
     if record and FILE.exists():
-        selected = {**record, "active": True}
-        resolve(selected)
-        return selected
+        # Reopen against the original base. If upstream moved while inactive,
+        # resolve() still blocks use until the three-way review is accepted.
+        service_contract.validate(record["base"], FILE.read_text())
+        return {**record, "active": True}
 
     upstream = rendering.SERVICE.read_bytes()
     service_contract.validate(upstream.decode(), upstream.decode())

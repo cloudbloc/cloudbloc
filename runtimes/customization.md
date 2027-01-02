@@ -159,9 +159,10 @@ To abandon a draft, save any wanted edits, restore the committed service,
 remove only the local receipt `.cloudbloc/service-upgrade.json` and return
 to the previous CLI. To select stock Terraform again, run
 `cloudbloc customize appbloc --target cloud-run --reset`. Your copy stays
-on disk. Run customize again to reactivate a compatible copy. If upstream
-advanced while it was inactive, preserve that copy in Git and compare it
-with a fresh one before reapplying changes.
+on disk. Run customize again to reactivate the copy. If upstream advanced
+while it was inactive, commit the reactivated lock and service, then run
+`cloudbloc upgrade --plan`. The same review steps above use the original
+base. Cloud Run rendering stays blocked until you accept the upgrade.
 
 ### Automation and verification
 
