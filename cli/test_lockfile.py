@@ -56,6 +56,23 @@ class LockTests(unittest.TestCase):
         self.assertIn("No component changes", self.invoke("upgrade"))
         self.invoke("plan")
 
+    def test_incompatible_override_stops_upgrade_before_lock_replacement(self):
+        configuration.OVERRIDE.parent.mkdir()
+        configuration.OVERRIDE.write_text('{"memory_mib":2048}')
+        self.simulate_previous_version()
+        files = (project.CONFIG, configuration.OVERRIDE, lockfile.LOCK)
+        original = [path.read_bytes() for path in files]
+
+        # A candidate release no longer permits this previously valid field.
+        with patch.object(configuration, "EDITABLE", configuration.EDITABLE - {"memory_mib"}):
+            with patch("builtins.input") as confirm:
+                with self.assertRaisesRegex(ValueError, "overrides/appbloc.json"):
+                    lockfile.run(Namespace(action="upgrade", plan=False, json=False))
+                confirm.assert_not_called()
+
+        self.assertEqual(original, [path.read_bytes() for path in files])
+        self.assertFalse(project.WORK.exists())
+
     def test_default_and_stale_guards_before_dispatch(self):
         self.simulate_previous_version()
         self.assertIn("1024 -> 512 MiB (current source: default)", self.invoke("diff"))

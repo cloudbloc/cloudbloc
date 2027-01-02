@@ -5,6 +5,7 @@ work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 python3 tests/catalog.py > "$work/modules"
 python3 tests/terraform_layout.py
+python3 -B tests/test_runtime_contracts.py
 python3 -B -m unittest discover -s scripts/migrations
 python3 tests/public_inputs.py
 python3 tests/image_defaults.py
