@@ -1,9 +1,10 @@
 # Moving to product paths
 
-1. Look up the old source in [catalog.json](../blocs/catalog.json). For example,
-   `blocs/edge/appbloc` becomes `blocs/appbloc/terraform/kubernetes`.
-   A Git pin predating the move must keep its original path. Change the path
-   and pin together when adopting a revision with the new layout.
+1. Choose the product and runtime in the [catalog](../blocs/). The former
+   edge and GCP shortcuts have been removed. Use `blocs/<product>/terraform/<runtime>`.
+   For example, Appbloc on Kubernetes uses `blocs/appbloc/terraform/kubernetes`.
+   Old tags still require their original paths. Change the path and revision
+   together when adopting this layout. Migrate unpinned callers before updating.
 2. Keep module labels, provider aliases, lock file, workspace, backend key and
    variable values unchanged. Back up state privately. Use a clean checkout
    and transfer local configuration separately. Use `foundations/` in place of
@@ -12,11 +13,16 @@
    Expect no resource changes from a path change alone. Stop on any diff and
    check the revision, inputs, workspace and backend before proceeding.
 
-Old paths use relative symbolic links. Enable symlink support before checkout
-(including Git core.symlinks on Windows). Sparse checkouts must include the
-destinations. Copy the real implementation directory when packaging a module
-alone. For Agentbloc builds use the whole product directory. Sitebloc dynamic
-deployments use the sibling cloud-run directory.
+## Existing deployments
+
+The Guardbloc and Streambloc examples and the four top-level GCP examples
+now load the local checkout. Moving an existing example to this version can
+also upgrade its module. Keep the original checkout or pin the old source
+in your deployment root until you have reviewed that upgrade separately.
+Never apply a plan with unexpected changes.
+
+For Agentbloc image builds use the whole product directory. Sitebloc dynamic
+deployments use `blocs/sitebloc/terraform/cloud-run`.
 
 Switching targets is a separate deployment with independent state. Never copy
 local Terraform state into production. Appbloc tracks separate Kubernetes and

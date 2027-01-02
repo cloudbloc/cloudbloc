@@ -4,7 +4,6 @@ locals {
 }
 
 module "appbloc" {
-  # source = "github.com/cloudbloc/cloudbloc//blocs/edge/appbloc?ref=edge-appbloc-v0.3.0"
   source = "../../../blocs/appbloc/terraform/kubernetes"
 
   namespace      = var.app_namespace

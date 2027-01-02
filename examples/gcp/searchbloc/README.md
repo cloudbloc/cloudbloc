@@ -8,7 +8,7 @@ use the [Kubernetes examples](../../edge/searchbloc/).
 
 1. Use Terraform 1.7+ and follow the [GCS backend steps](../../README.md).
    Check the project, region, cluster and namespace in [variables.tf](variables.tf).
-   Review the module release pinned in `main.tf`. This root sets the application
+   Review the GKE module in this checkout. This root sets the application
    name to `searchbloc` and storage to `5Gi` directly.
 2. Provide the master key privately and protect the Terraform state and plan.
    Review storage, backup permissions and existing routes before applying.

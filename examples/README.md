@@ -21,8 +21,8 @@ update. They do not contact a cluster or create a bucket.
 
 ## Use an example in your project
 
-1. Read the example's `main.tf` and `variables.tf`. Some examples use a
-   pinned release. Others use a relative path into this checkout. When moving
+1. Read the example's `main.tf` and `variables.tf`. The catalog examples
+   use relative paths into this checkout. When moving
    a module call to your own project, pin its Git source to a reviewed release
    or commit and keep your own providers, authentication and backend.
 2. Supply environment values privately. Keep state and saved plans protected.
@@ -37,8 +37,7 @@ update. They do not contact a cluster or create a bucket.
 
 Run `terraform validate`, then `terraform plan`. Review resource ownership,
 costs and access before applying. A successful validation only checks the
-configuration. CI uses the modules in the current checkout for all 14 examples,
-so verify any release pins separately.
+configuration. CI validates the example files as written. Verify external release pins separately.
 
 The [optional CLI](../cli/) offers previews and rendering for selected products.
 [Advanced customization](../docs/runtimes/customization.md) is for projects

@@ -4,17 +4,7 @@ This example deploys StreamBloc to a Tiny over SSH, using Terraform to run an id
 
 It is private-network only. Use Tailscale for secure remote access.
 
-The example calls StreamBloc by tag:
-
-```hcl
-source = "github.com/cloudbloc/cloudbloc//blocs/edge/streambloc?ref=edge-streambloc-v0.1.0"
-```
-
-For local development, switch the source to:
-
-```hcl
-source = "../../../blocs/streambloc/terraform/compose"
-```
+This example uses the [Compose module](../../../blocs/streambloc/terraform/compose/) in this checkout.
 
 ## What Terraform Does
 

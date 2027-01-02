@@ -1,6 +1,5 @@
 module "guardbloc" {
-  source = "github.com/cloudbloc/cloudbloc//blocs/edge/guardbloc?ref=edge-guardbloc-v0.1.0"
-  # source = "../../../blocs/guardbloc/terraform/compose"
+  source = "../../../blocs/guardbloc/terraform/compose"
 
   host                 = var.host
   ssh_user             = var.ssh_user
