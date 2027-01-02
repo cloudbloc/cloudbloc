@@ -2,6 +2,7 @@
 """Manage an HTTP app or a private Agentbloc gateway."""
 
 import argparse
+import json
 import os
 import subprocess
 import sys
@@ -70,7 +71,9 @@ def main() -> None:
     commands.add_parser("lock", help="Record installed components for this project")
     diff = commands.add_parser("diff", help="Compare installed components with cloudbloc.lock")
     upgrade = commands.add_parser("upgrade", help="Review and accept installed components")
-    upgrade.add_argument("--plan", action="store_true", help="Preview without writing")
+    mode = upgrade.add_mutually_exclusive_group()
+    mode.add_argument("--stage", action="store_true", help="Write a reviewed merge draft into the working tree")
+    mode.add_argument("--plan", action="store_true", help="Preview without writing")
     for command in (diff, upgrade):
         command.add_argument("--json", action="store_true")
     args = parser.parse_args()
@@ -187,4 +190,7 @@ if __name__ == "__main__":
     try:
         main()
     except (OSError, ValueError, TypeError, KeyError, RuntimeError, EOFError, subprocess.CalledProcessError) as exc:
+        if "--json" in sys.argv:
+            print(json.dumps({"error": str(exc), "status": "blocked"}), file=sys.stderr)
+            sys.exit(1)
         sys.exit(f"cloudbloc: {exc}")

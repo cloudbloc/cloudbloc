@@ -1,10 +1,10 @@
 """Offline review of the installed Cloudbloc bundle used by a project."""
 
-from dataclasses import asdict
 import hashlib
 import json
 import re
 import tempfile
+from dataclasses import asdict
 from pathlib import Path
 
 import configuration
@@ -12,6 +12,7 @@ import customization
 import project
 import rendering
 import service_merge
+import service_draft
 
 LOCK = Path("cloudbloc.lock")
 COMPONENTS = {
@@ -90,6 +91,8 @@ def enforce() -> None:
     locked = read()
     if locked is None:
         return
+    if "service" in locked and service_draft.RECEIPT.exists():
+        raise ValueError("Finish or discard the pending service draft first.")
     installed = candidate(project.settings()[0])
     if (locked["components"], locked["defaults"]) != (installed["components"], installed["defaults"]):
         raise ValueError("Installation differs from cloudbloc.lock. Run cloudbloc upgrade --plan.")
@@ -111,12 +114,17 @@ def review() -> tuple[dict, dict]:
         name: {"before": old.get(name), "after": new.get(name)}
         for name in COMPONENTS if old.get(name) != new.get(name)
     }
-    report = {"changed": locked != proposed, "changes": changes}
+    report = {"changed": locked != proposed, "changes": changes, "lock_sha256": rendering.digest(LOCK.read_bytes())}
     record = locked.get("service")
     if record and record["active"]:
-        detail = service_merge.preview(record).report()
+        staged = service_draft.pending(LOCK, proposed)
+        preview = service_merge.preview(record, staged=staged)
+        detail = preview.report()
+        if staged or (detail["local_changed"] and not preview.changed):
+            updated = customization.snapshot(preview.upstream, new["appbloc"])
+            proposed["service"] = {**updated, "reviewed_sha256": detail["local_sha256"]}
         report["service"] = detail
-        report["changed"] |= detail["upstream_changed"]
+        report["changed"] |= preview.changed or detail["local_changed"]
     if "appbloc" in config:
         resolved = configuration.resolve(config["appbloc"])
         sources = resolved.sources
@@ -128,6 +136,16 @@ def review() -> tuple[dict, dict]:
             "after_default": proposed["defaults"]["memory_mib"],
             "source": sources["memory_mib"],
         }
+    report["requires_review"] = report["changed"]
+    report["next_action"] = "cloudbloc upgrade" if report["changed"] else None
+    if "service" in report:
+        detail = report["service"]
+        staged = detail["merge_status"] == "draft"
+        if detail["upstream_changed"] and not staged:
+            report["next_action"] = "cloudbloc upgrade --stage"
+        if not detail["compatible"] and (staged or not detail["conflicts"]):
+            report["next_action"] = f"Review {customization.FILE}"
+            report["requires_review"] = True
     return proposed, report
 
 
@@ -145,6 +163,8 @@ def describe(report: dict) -> str:
         lines.append("Preserved overrides: " + (", ".join(report["overrides"]) or "none"))
     if "service" in report:
         lines.append(service_merge.describe(report["service"]))
+    if report["next_action"]:
+        lines.append(f"Next: {report['next_action']}")
     return "\n".join(lines)
 
 
@@ -164,6 +184,8 @@ def customize(*, reset: bool) -> None:
     if "appbloc" not in config:
         raise ValueError("Run cloudbloc add appbloc first.")
     configuration.resolve(config["appbloc"])
+    if service_draft.RECEIPT.exists():
+        raise ValueError("Finish or discard the pending service draft first.")
     if not reset:
         enforce()
     locked = read() or candidate(config)
@@ -182,6 +204,7 @@ def run(args) -> None:
         config, _ = project.settings()
         if "appbloc" in config:
             configuration.resolve(config["appbloc"])
+            customization.resolve(None)
         data = candidate(config)
         with LOCK.open("x") as stream:
             stream.write(json.dumps(data, sort_keys=True, indent=2) + "\n")
@@ -195,10 +218,19 @@ def run(args) -> None:
     print(json.dumps(report, sort_keys=True, indent=2) if args.json else describe(report))
     if preview:
         return
+    if getattr(args, "stage", False):
+        if "service" not in report:
+            raise ValueError("There is no active service customization.")
+        if input("Type stage to write this draft to the working tree: ") != "stage":
+            raise ValueError("Staging cancelled.")
+        if review() != (proposed, report):
+            raise ValueError("Review changed. Run cloudbloc upgrade --plan again.")
+        service_draft.stage(LOCK, proposed, report["service"])
+        return
     if "service" in report:
         detail = report["service"]
-        if detail["upstream_changed"]:
-            raise ValueError("Service review required. Keep the previous revision until reconciled.")
+        if detail["upstream_changed"] and detail["merge_status"] != "draft":
+            raise ValueError("Review cloudbloc upgrade --plan and use cloudbloc upgrade --stage first.")
         if not detail["compatible"]:
             raise ValueError(detail["issue"])
     if not report["changed"]:
@@ -208,4 +240,6 @@ def run(args) -> None:
     if review() != (proposed, report):
         raise ValueError("Review changed. Run cloudbloc upgrade --plan again.")
     save(proposed)
+    if report.get("service", {}).get("merge_status") == "draft":
+        service_draft.RECEIPT.unlink()
     print("Updated cloudbloc.lock. Run cloudbloc plan before deployment.")
