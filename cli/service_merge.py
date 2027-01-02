@@ -44,6 +44,7 @@ class Preview:
     candidate: bytes
     conflicts: int
     staged: bool = False
+    reviewed_sha256: str | None = None
 
     @property
     def changed(self) -> bool:
@@ -70,6 +71,7 @@ class Preview:
             "target": customization.TARGET,
             "path": str(customization.FILE),
             "base_sha256": rendering.digest(self.base),
+            "local_changed": rendering.digest(self.local) != (self.reviewed_sha256 or rendering.digest(self.base)),
             "local_sha256": rendering.digest(self.local),
             "upstream_sha256": rendering.digest(self.upstream),
             "candidate_sha256": rendering.digest(self.candidate),
@@ -93,7 +95,8 @@ def preview(record: dict, *, staged: bool = False) -> Preview:
         candidate, conflicts = local, local.count(b"<<<<<<< ")
     else:
         candidate, conflicts = merge(base, local, upstream)
-    return Preview(base, local, upstream, candidate, conflicts, staged)
+    return Preview(base, local, upstream, candidate, conflicts, staged, record.get("reviewed_sha256"))
+
 
 def describe(report: dict) -> str:
     lines = [f"{report['target']} ({report['path']}): {report['merge_status']}"]

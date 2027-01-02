@@ -37,6 +37,10 @@ def valid(record: dict) -> bool:
     if not isinstance(record, dict) or not isinstance(record.get("base"), str):
         return False
     expected = snapshot(record["base"].encode(), record["revision"])
+    if "reviewed_sha256" in record:
+        if not re.fullmatch("[a-f0-9]{64}", record["reviewed_sha256"]):
+            return False
+        expected["reviewed_sha256"] = record["reviewed_sha256"]
     return (
         type(record["active"]) is bool
         and re.fullmatch("[a-f0-9]{64}", record["revision"]) is not None
@@ -57,6 +61,8 @@ class Service:
             "sha256": rendering.digest(self.content),
             "customized": self.edits is not None,
             "settings": self.edits or {},
+            "editable": ["labels", "template.timeout", "template.max_instance_request_concurrency"],
+            "edit_command": None if self.edits is not None else "cloudbloc customize appbloc --target cloud-run",
         }
 
 
