@@ -17,6 +17,8 @@ jobs:
           export TF_PLUGIN_CACHE_DIR="$RUNNER_TEMP/providers"
           mkdir -p "$TF_PLUGIN_CACHE_DIR"
           bash tests/catalog.sh
+          python3 -m venv "$RUNNER_TEMP/cloudbloc-venv"
+          source "$RUNNER_TEMP/cloudbloc-venv/bin/activate"
           python3 -m pip install -r cli/requirements-customize.txt
           python3 -m unittest discover -s cli
           work=$(mktemp -d)

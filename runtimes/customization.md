@@ -8,7 +8,7 @@ boundary that owns the change.
 | Change Appbloc memory or HTTP settings | Project's `overrides/appbloc.json` | Revalidate the explicit values and inherit defaults for omitted fields. |
 | Use existing infrastructure | Caller supplies a documented [binding](contracts.v1.json), such as a Searchbloc claim or an Appbloc runtime account | The caller maintains the external resource. Review changes in lifecycle or access separately. |
 | Add behavior | Compose outputs and inputs in the caller's root, or package a custom [Agentbloc adapter](../blocs/agentbloc/CLI.md) | Upgrade the product independently and retest the integration against its contract. |
-| Replace the implementation | Today a Terraform caller can pin its own module source. CLI support is proposed below. | The owner maintains the replaced code and reviews upstream fixes. Other components can still advance. |
+| Replace the implementation | Today a Terraform caller can pin its own module source. The CLI supports the Cloud Run service edits below. | The owner maintains the replaced code and reviews upstream fixes. Other components can still advance. |
 
 ## Try a field override today
 
@@ -82,43 +82,102 @@ released separately. A package version alone cannot establish compatibility.
 | Narrower validation, removed input or changed output meaning | Stop affected consumers. Keep the last compatible pin until a migration and contract tests pass. |
 | Change of backend, resource address, access boundary or ownership | Require a separate migration review, including rollback. A matching field name cannot authorize a transfer. |
 
-## Proposed contract for replacing one target
+## Customize one Cloud Run service
 
-This section defines acceptance criteria for a future Appbloc Cloud Run
-implementation. There is no CLI replacement flag today.
+Use this when labels, request timeout or concurrency need to differ from
+upstream. The standard CLI and JSON overrides work without the HCL parser.
+For this feature, run the following from the checkout with Git, Python 3.10+
+and venv available. Use the same virtual environment for subsequent commands.
 
-- **Scope.** Select by product and runtime. Default to the pinned upstream
-  module. Record the base revision, selected project-relative source and
-  content digest in the review. Refuse missing sources, links escaping the
-  project and unreviewed changes. Never fall back silently.
-- **Ownership.** The caller owns the replacement. Keep provider credentials,
-  backend, module label, input mapping and state outside it. Keep the current
-  [Cloud Run interface](../blocs/appbloc/terraform/cloud-run/variables.tf)
-  and [internal URI](../blocs/appbloc/terraform/cloud-run/outputs.tf).
-  Verify access, deletion protection, runtime identity and health semantics
-  with behavioral tests. Matching Terraform labels alone is insufficient.
-- **Downstream update.** Compare the pinned base to the new upstream source
-  and separately compare the base to the project copy. Show both differences.
-  If upstream changes a replaced component, flag it for review, including
-  security fixes. Keep the project copy unchanged. Its owner can port the
-  fix, rebase explicitly or switch back after review. Block incompatible
-  changes until the owner migrates or retains the prior revision.
-- **Rendering.** All inspection, planning and deployment paths must select
-  the same source and resolved inputs. Treat generated files as disposable
-  only when ownership is known. The current [renderer](../cli/cloud_run.py)
-  writes present files and can leave retired files behind. Stage a clean
-  render, detect unmanaged files and preserve backend metadata, provider
-  locks and state. Never patch a generated directory as an override.
-- **Build isolation.** Keep project-owned infrastructure code and metadata
-  out of the [application build context](../cli/build.py). Test with a Dockerfile
-  that copies the entire context. The existing override filter covers only
-  `overrides/appbloc.json` inside the overrides directory.
-- **Proof before release.** An unchanged copy must plan with the same
-  addresses and zero resource changes. Test repeat renders, an unrelated
-  upstream fix, a conflicting change, rejected input, an edited file after
-  review and switching back without deleting user files. Bind approval to
-  the exact project, source, resolved configuration and plan. Treat custom
-  Terraform as executable code and review it before giving it credentials.
+```sh
+export PATH="$PWD/cli:$PATH"
+work=$(mktemp -d)
+python3 -m venv "$work/tools"
+. "$work/tools/bin/activate"
+python3 -m pip install -r cli/requirements-customize.txt
+cp -R examples/appbloc/python "$work/orders"
+cd "$work/orders"
+cloudbloc init
+cloudbloc add appbloc --health /healthz
+cloudbloc env add pilot --project example-project
+cloudbloc customize appbloc --target cloud-run
+cloudbloc inspect appbloc --json
+```
 
-A runtime change or ownership transfer needs its own migration plan.
-An upgrade cannot safely infer how to move a database, credentials or traffic.
+In an existing Appbloc project, start with the customize command after
+reviewing any pending bundle update. It creates or updates `cloudbloc.lock`
+and creates `overrides/appbloc/cloud-run/service.tf` without overwriting an
+existing file. Only that file is editable in this directory. All Cloud Run
+profiles use it. Local Compose still uses the shared workload settings.
+
+Edit the existing resource in place. Add the first line at the resource
+level and the last two inside its existing `template` block.
+
+```hcl
+labels = { team = "orders" }
+
+# Inside template
+timeout                          = "120s"
+max_instance_request_concurrency = 40
+```
+
+Use literal strings for labels, whole seconds from 1 to 3600 and integer
+concurrency from 1 to 1000. Leave the existing resource name, references
+and other fields intact. Review custom Terraform as executable code.
+Never put credentials or identifying deployment values in examples or
+review output. Diffs contain actual source lines.
+
+```sh
+cloudbloc inspect appbloc --json
+cloudbloc diff --json
+cloudbloc plan --env pilot --offline --json
+cloudbloc upgrade
+```
+
+The last command asks for approval to record the reviewed digest. Commit
+the lock, project configuration and service together. The lock includes
+the original service text, its SHA-256 and the installed component digest.
+Schema 1 remains readable. Customization opts into schema 2. Keep the
+matching CLI and lock together when rolling back.
+
+### Bring in a later release
+
+1. Start with the service and lock committed on a review branch. Install a
+   trusted candidate checkout, including its optional dependencies.
+2. Run `cloudbloc upgrade --plan`. The preview shows local and upstream
+   changes against the original, then the proposed result against the new
+   upstream. Git merges text. Check the result even for clean merges.
+3. If the upstream service changed, run `cloudbloc upgrade --stage` and
+   confirm. This writes the candidate to the working tree. Your Git index,
+   lock and deployment stay unchanged. Resolve any conflict markers in
+   `service.tf` using your editor. Review `git diff` and rerun the preview.
+4. Run `cloudbloc upgrade` to accept the reviewed service and update the
+   lock. Repeat the offline plan and tests. Commit the changes to your PR.
+   Deployment remains a separate action with a fresh plan and approval.
+
+To abandon a draft, save any wanted edits, restore the committed service,
+remove only the local receipt `.cloudbloc/service-upgrade.json` and return
+to the previous CLI. To select stock Terraform again, run
+`cloudbloc customize appbloc --target cloud-run --reset`. Your copy stays
+on disk. Run customize again to reactivate a compatible copy. If upstream
+advanced while it was inactive, preserve that copy in Git and compare it
+with a fresh one before reapplying changes.
+
+### Automation and verification
+
+- Use `inspect appbloc --json` for the selected source, allowed attributes,
+  resolved settings and digest. Use `diff --json` for `requires_review`,
+  `next_action`, the three diffs and the service compatibility result.
+  A conflict is a successful preview of a blocked upgrade. Check
+  `service.compatible` and `service.merge_status` before continuing.
+- Treat output as private. Never automatically confirm a prompt. The
+  offline plan cannot determine live resource changes. A custom plan with
+  unknown protected fields or unexpected addresses stops before apply.
+- Generated Terraform stays in the existing workspace. If the renderer
+  reports unmanaged or edited files, preserve the workspace and compare
+  with the prior revision before retrying. Never delete state or provider
+  locks to clear an error. Use one operator per directory.
+- Run `python3 -m unittest discover -s cli` in the checkout with the optional
+  dependencies installed. Catalog CI also rehearses the old module layout,
+  split module and customized service with a mock provider. No live plan
+  or account is needed for those checks.
