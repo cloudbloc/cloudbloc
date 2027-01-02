@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](https://github.com/cloudbloc/cloudbloc/compare/gcp-obsbloc-v1.0.0...gcp-obsbloc-v1.1.0) (2027-01-02)
+
+
+### Features
+
+* **obsbloc:** support standalone Kubernetes monitoring and HTTP probes ([#100](https://github.com/cloudbloc/cloudbloc/issues/100)) ([46be4dd](https://github.com/cloudbloc/cloudbloc/commit/46be4dd97b1cd91256083c1d073e3bee285b91c8))
+
 ## [1.0.0](https://github.com/cloudbloc/cloudbloc/compare/gcp-obsbloc-v0.5.0...gcp-obsbloc-v1.0.0) (2026-12-30)
 
 
