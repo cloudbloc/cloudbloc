@@ -1,7 +1,6 @@
 """Acceptance checks against the real CLI and sample, without provider tools."""
 
 import json
-import os
 import shutil
 import subprocess
 import sys
