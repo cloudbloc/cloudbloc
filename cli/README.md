@@ -243,6 +243,14 @@ the host binding. Both local and Cloud Run targets use the same settings.
 Changing them requires a successful local source deployment before promotion.
 Keep override files under version control and free of secrets.
 
+### Edit the Cloud Run service
+
+For labels, timeout and request concurrency, see the [service customization
+walkthrough](../runtimes/customization.md#customize-one-cloud-run-service).
+This optional path adds a project-owned Terraform file, a three-way diff
+and an explicit draft step when the upstream service changes. Standard
+projects can continue with the existing lock and JSON settings.
+
 ## Review installed updates offline
 
 After registering your workloads, run `cloudbloc lock` once and commit

@@ -19,6 +19,9 @@ while read -r module; do
   git -C "$module" ls-files -z | tar -C "$module" --null -T - -cf - | tar -xf - -C "$target"
   terraform -chdir="$target" init -backend=false -input=false -no-color >/dev/null
   terraform -chdir="$target" validate -no-color
+  if [[ "$module" == blocs/appbloc/terraform/cloud-run ]]; then
+    python3 -B tests/service_upgrade.py "$target/.terraform/providers"
+  fi
   if [[ -f "$module/tests/promotion.tftest.hcl" ]]; then
     cp examples/appbloc/workload.json "$target/workload.tfvars.json"
     terraform -chdir="$target" test -var-file=workload.tfvars.json -no-color

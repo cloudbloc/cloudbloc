@@ -96,5 +96,8 @@ def review(plan: dict, app: Workload, cloud: dict, edits: dict) -> None:
     unknown = changes[SERVICE].get("after_unknown", {})
     if service.get("invoker_iam_disabled") or unknown.get("invoker_iam_disabled"):
         raise ValueError("Cloud Run invocation must require IAM.")
+    label_mask = unknown.get("labels")
+    if label_mask is True or (isinstance(label_mask, dict) and any(label_mask.values())):
+        raise ValueError("Cloud Run service labels contain unknown values.")
     if (service.get("labels") or {}) != edits.get("labels", {}):
         raise ValueError("Unapproved Cloud Run service labels.")

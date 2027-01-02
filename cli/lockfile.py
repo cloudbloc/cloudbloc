@@ -193,6 +193,8 @@ def customize(*, reset: bool) -> None:
     save({**locked, "schema": 2, "service": record})
     if reset:
         print(f"Using upstream. Kept {customization.FILE}.")
+    elif record["sha256"] != rendering.digest(rendering.SERVICE.read_bytes()):
+        print(f"Upstream changed. Commit {LOCK} and {customization.FILE}, then run cloudbloc upgrade --plan.")
     else:
         print(f"Edit {customization.FILE} and commit it with {LOCK}.")
 
