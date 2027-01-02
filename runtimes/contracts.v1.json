@@ -1,0 +1,100 @@
+{
+  "agentbloc/kubernetes": {
+    "caller": "Dedicated Cloudflare tunnel and Access identity, Kubernetes namespace, Secrets and trusted adapter images. The installer applies the manifest.",
+    "manages": "DNS record and complete tunnel ingress configuration. Renders a Deployment.",
+    "bindings": ["edge", "namespace", "adapters", "enabled"],
+    "outputs": ["deployment"],
+    "review": "All enabled adapters share one principal. Keep the tunnel dedicated and adapter credentials separate."
+  },
+  "appbloc/cloud-run": {
+    "caller": "GCP project, region, digest-pinned image and service APIs unless explicitly managed.",
+    "manages": "Internal Cloud Run service, a dedicated runtime account by default and optional project API activation.",
+    "bindings": ["runtime_service_account", "manage_project_services", "container_port", "health_path", "memory_mib"],
+    "outputs": ["uri"],
+    "review": "An existing same-project account can be supplied at installation. Moving ownership of a managed identity requires a migration."
+  },
+  "appbloc/gke": {
+    "caller": "Cluster, GCE ingress support, domains and an existing DNS zone unless creation is enabled.",
+    "manages": "Namespace, workload, service, global address, ingress, certificate, DNS records and optional zone.",
+    "bindings": ["create_dns_zone", "dns_zone_name", "cloudarmor_policy", "extra_ingress_annotations"],
+    "outputs": ["edge_ip_name", "edge_ip_addr", "dns_zone_name"],
+    "review": "Reusing a zone still gives this target ownership of its records. Check domain and address collisions."
+  },
+  "appbloc/kubernetes": {
+    "caller": "Cluster, available NodePort and any external namespace, worker paths or tunnel credentials.",
+    "manages": "Web workload, service, optional namespace, worker CronJob and optional tunnel connector.",
+    "bindings": ["create_namespace", "namespace", "node_port", "enable_worker", "enable_cloudflared"],
+    "outputs": ["service_name", "service_namespace", "service_node_port"],
+    "review": "Check exposure and host path placement. The separate single-writer profile has its own lifecycle."
+  },
+  "dropbloc/kubernetes": {
+    "caller": "Cluster, Helm, storage mounted on the intended node, private admin input and any tunnel credentials.",
+    "manages": "Namespace, storage class, hostPath volume, claim, Nextcloud release and optional connector.",
+    "bindings": ["data_host_path", "storage_class_name", "node_ip", "service_node_port", "enable_cloudflared"],
+    "outputs": ["nextcloud_lan_url", "nextcloud_public_url"],
+    "review": "A path or class name does not adopt an existing claim. Preserve volume bindings and verify data and database recovery together."
+  },
+  "guardbloc/compose": {
+    "caller": "SSH and sudo access, persistent host directory and available DNS and UI ports.",
+    "manages": "Remote AdGuard Compose installation, with optional Docker installation.",
+    "bindings": ["host", "guardbloc_root", "service_bind_ip", "dns_port", "http_port", "install_docker"],
+    "outputs": ["remote_root", "guardbloc_root", "service_urls"],
+    "review": "Check TCP and UDP listeners and DNS continuity before rerunning the installer."
+  },
+  "homebloc/compose": {
+    "caller": "SSH and sudo access, persistent configuration and local device reachability.",
+    "manages": "Remote Home Assistant Compose installation, with optional Docker installation.",
+    "bindings": ["host", "homebloc_root", "service_host", "privileged", "install_docker"],
+    "outputs": ["remote_root", "homebloc_root", "service_urls"],
+    "review": "Review host networking and the default privileged container before adoption."
+  },
+  "obsbloc/gke": {
+    "caller": "GKE, permissions for cluster RBAC, storage, DNS zone and any routed backend services in the ingress namespace.",
+    "manages": "Monitoring stack, namespace, RBAC, metrics claim, ingress, global address, certificates and DNS records.",
+    "bindings": ["zone_name", "additional_routes", "enable_searchbloc", "data_rev", "prometheus_storage_class"],
+    "outputs": ["grafana_hostnames", "edge_ip"],
+    "review": "Check existing route owners and claim identity before changing routing or data_rev."
+  },
+  "obsbloc/kubernetes": {
+    "caller": "Namespace, Grafana admin Secret, pinned images and optional metrics claim.",
+    "manages": "Monitoring configuration, deployment and internal dashboard service.",
+    "bindings": ["admin_secret", "metrics_claim", "images", "probe_targets", "scrape_targets"],
+    "outputs": ["endpoint"],
+    "review": "Metrics are temporary without a claim. HTTP probes require a probe image and trusted destinations."
+  },
+  "searchbloc/gke": {
+    "caller": "Existing namespace, GKE storage, Workload Identity, project permissions, key material and a separate ingress owner if needed.",
+    "manages": "Search workload, Secret, proxy service, claim, backup jobs, GCS bucket and backup identities.",
+    "bindings": ["namespace", "storage_class_name", "data_rev", "backup_bucket_name"],
+    "outputs": ["service_name", "cluster_url", "backup_bucket_uri", "backups_sa_email"],
+    "review": "The service exposes port 80 but cluster_url specifies 7700. Avoid this URL until corrected. Protect state containing key material and check the fixed backup account ID and claim identity."
+  },
+  "searchbloc/kubernetes": {
+    "caller": "Namespace, dedicated writable data claim, Secret reference, pinned image and optional separate snapshot claim.",
+    "manages": "Meilisearch deployment and internal service.",
+    "bindings": ["data_claim", "key_secret", "snapshots", "resources"],
+    "outputs": ["endpoint"],
+    "review": "Use a fresh claim for restore. The example owns claims outside the product module."
+  },
+  "sitebloc/cloud-run": {
+    "caller": "Project, region, service APIs unless managed, and a published image to start the service.",
+    "manages": "Artifact Registry repository, private document bucket, service identity, scoped bucket roles, optional API activation and conditional Cloud Run service.",
+    "bindings": ["image", "manage_project_services"],
+    "outputs": ["url", "bucket", "repository"],
+    "review": "An empty image omits the service and leaves url null. Check deletion protection and document retention before changes."
+  },
+  "sitebloc/gcs": {
+    "caller": "Globally available bucket name and a project that permits public object reads.",
+    "manages": "Static website bucket and authoritative object viewer role binding.",
+    "bindings": ["site_name", "location"],
+    "outputs": ["bucket_url"],
+    "review": "Objects are public. The Google provider constraint conflicts with both Cloud Run targets in one root."
+  },
+  "streambloc/compose": {
+    "caller": "SSH and sudo access, storage mounts, filesystem permissions and optional hardware devices.",
+    "manages": "Remote media Compose installation, with optional Docker installation and hardware acceleration.",
+    "bindings": ["tiny_host", "storage_root", "require_storage_mount", "media_root", "enable_hwaccel", "install_docker"],
+    "outputs": ["remote_root", "streambloc_root", "media_root", "service_urls"],
+    "review": "Connection changes alone may leave the deployment trigger unchanged. Verify the host, mounts and device groups separately."
+  }
+}
