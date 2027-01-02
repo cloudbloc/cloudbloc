@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](https://github.com/cloudbloc/cloudbloc/compare/gcp-searchbloc-v1.0.0...gcp-searchbloc-v1.1.0) (2027-01-02)
+
+
+### Features
+
+* **searchbloc:** add a standalone Kubernetes target and K3s example ([#98](https://github.com/cloudbloc/cloudbloc/issues/98)) ([50750a8](https://github.com/cloudbloc/cloudbloc/commit/50750a848ff6b9a891b6ce7ac2d7821b63732df0))
+
 ## [1.0.0](https://github.com/cloudbloc/cloudbloc/compare/gcp-searchbloc-v0.5.0...gcp-searchbloc-v1.0.0) (2026-12-30)
 
 

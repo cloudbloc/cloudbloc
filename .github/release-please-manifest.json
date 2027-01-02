@@ -1,7 +1,7 @@
 {
   "blocs/appbloc/terraform/gke": "1.0.0",
-  "blocs/obsbloc": "1.0.0",
-  "blocs/searchbloc": "1.0.0",
+  "blocs/obsbloc": "1.1.0",
+  "blocs/searchbloc": "1.1.0",
   "blocs/sitebloc": "0.1.0",
   "blocs/dropbloc": "1.0.0",
   "modules/gcp/cloudarmor": "0.3.0",
