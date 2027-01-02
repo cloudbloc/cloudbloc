@@ -39,6 +39,13 @@ ownership, credentials and state before publishing. Test the health path
 locally, review the digest and Terraform changes, then verify access from
 an authorized internal client. Keep the example project ID for offline use only.
 
+## Standalone Kubernetes
+
+Use [the offline walkthrough](../runtimes/customization.md#standalone-monitoring-and-search)
+to register Obsbloc or Searchbloc from a JSON file, preview the inputs
+and render a private Terraform root. Use your own Terraform workflow for
+deployment. Existing module callers need no migration.
+
 ## Local tooling
 
 For local deployment use Docker Compose v2 or newer.

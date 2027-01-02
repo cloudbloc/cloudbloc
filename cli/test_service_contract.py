@@ -6,12 +6,13 @@ import unittest
 from unittest.mock import patch
 
 from rendering import SERVICE
+import hcl_contract
 import service_contract
 
 
 class OptionalParserTests(unittest.TestCase):
     def test_missing_parser_fails_closed(self):
-        service_contract._parser.cache_clear()
+        hcl_contract._parser.cache_clear()
         with patch.dict(sys.modules, {"hcl2": None}):
             with self.assertRaisesRegex(ValueError, "requirements-customize"):
                 service_contract.validate("", "")

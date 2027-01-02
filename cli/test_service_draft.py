@@ -27,7 +27,7 @@ class UpgradeTests(unittest.TestCase):
         os.chdir(temp.name)
         project.initialize(None)
         project.add(project.Workload("orders", project.DEMO, 80))
-        self.source = customization.FILE
+        self.source = customization.CLOUD_RUN.override
         self.source.parent.mkdir(parents=True)
         self.git("init", "-q")
         self.upstream = rendering.SERVICE.read_bytes()

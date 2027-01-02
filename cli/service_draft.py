@@ -43,9 +43,9 @@ def stage(lock: Path, upstream: dict, detail: dict) -> None:
         raise ValueError("No new service upgrade to stage. Run cloudbloc upgrade --plan.")
     if not detail["compatible"] and not detail["conflicts"]:
         raise ValueError(detail["issue"])
-    source = customization.FILE
     record = upstream["service"]
     preview = service_merge.preview(record)
+    source = preview.target.override
     if preview.report() != detail:
         raise ValueError("Service preview changed. Review again.")
     token = identity(lock, upstream)
@@ -53,9 +53,9 @@ def stage(lock: Path, upstream: dict, detail: dict) -> None:
     require_committed(lock, lock.read_bytes())
     project.workspace()
     with tempfile.TemporaryDirectory(dir=project.WORK) as directory:
-        candidate = Path(directory) / "service.tf"
+        candidate = Path(directory) / source.name
         candidate.write_bytes(preview.candidate)
-        customization.check_path()
+        customization.check_path(preview.target)
         if source.read_bytes() != preview.local or token != identity(lock, upstream):
             raise ValueError("Inputs changed while staging.")
         # Write the draft first. A failed receipt write leaves the lock stale

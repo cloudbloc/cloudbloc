@@ -1,11 +1,10 @@
 """Rehearse a Cloud Run upgrade using only Terraform's mock provider and a local plugin mirror."""
 
-import json
-import os
-import subprocess
 import sys
 import tempfile
 from pathlib import Path
+
+from terraform_mock import plans
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "cli"))
 import project
@@ -78,23 +77,10 @@ def main(mirror: Path) -> None:
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
         prepare(root)
-        environment = dict(PATH=os.environ["PATH"], HOME=directory, CHECKPOINT_DISABLE="1",
-                           GOOGLE_APPLICATION_CREDENTIALS=str(root / "absent"), GCE_METADATA_HOST="127.0.0.1:1")
-        subprocess.run(["terraform", "init", "-backend=false", "-input=false", f"-plugin-dir={mirror.resolve()}"],
-                       cwd=root, env=environment, check=True, stdout=subprocess.DEVNULL)
-        result = subprocess.run(["terraform", "test", "-json", "-verbose"], cwd=root, env=environment,
-                                text=True, stdout=subprocess.PIPE)
-        seen = set()
-        for line in result.stdout.splitlines():
-            event = json.loads(line)
-            if event["type"] == "diagnostic":
-                print(event["diagnostic"]["summary"], event["diagnostic"]["detail"])
-            if event["type"] == "test_plan":
-                name = event["@testrun"]
-                verify(name, event["test_plan"])
-                seen.add(name)
-        result.check_returncode()
-        assert seen == {"split", "copy", "edit"}, seen
+        reports = plans(root, mirror)
+        for name, plan in reports.items():
+            verify(name, plan)
+        assert set(reports) == {"split", "copy", "edit"}
 
 
 if __name__ == "__main__":

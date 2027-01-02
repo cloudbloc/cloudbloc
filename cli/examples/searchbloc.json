@@ -1,0 +1,8 @@
+{
+  "namespace": "search-demo",
+  "image": "example.invalid/meilisearch@sha256:3333333333333333333333333333333333333333333333333333333333333333",
+  "key_secret": {
+    "name": "search-key"
+  },
+  "data_claim": "search-data"
+}

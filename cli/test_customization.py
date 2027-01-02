@@ -29,7 +29,7 @@ class CustomizationTests(unittest.TestCase):
         self.cloud = project.cloud_settings("example-project", "us-central1", False)
         project.initialize(None)
         project.add(self.app)
-        self.file = customization.FILE
+        self.file = customization.CLOUD_RUN.override
         self.command = ("customize", "appbloc", "--target", "cloud-run")
 
     def call(self, *args, fails=False):

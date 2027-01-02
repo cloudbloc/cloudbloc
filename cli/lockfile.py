@@ -13,11 +13,13 @@ import project
 import rendering
 import service_merge
 import service_draft
+from targets import CLOUD_RUN, KUBERNETES, Target, lookup, standalone
 
 LOCK = Path("cloudbloc.lock")
 COMPONENTS = {
     "cli": ("cli/cloudbloc", "cli/*.py", "cli/requirements-customize.txt"),
     "appbloc": ("blocs/appbloc/terraform/cloud-run/*.tf", "examples/gcp/appbloc/cloud-run/*.tf"),
+    **{product: (f"blocs/{product}/terraform/kubernetes/*.tf",) for product in KUBERNETES},
     "agentbloc": tuple("blocs/agentbloc/" + pattern for pattern in (
         "cli/agentbloc", "cli/*.py", "cli/templates/**/*.tmpl", "*.py",
         "agentbloc/**/*.py", "bootstrap/cloudflare/*.tf", "terraform/kubernetes/*.tf",
@@ -71,8 +73,7 @@ def read() -> dict | None:
                 or (
                     data["schema"] == 2
                     and set(data) == {"schema", "components", "defaults", "service"}
-                    and "appbloc" in parts
-                    and customization.valid(data["service"])
+                    and customization.valid(data["service"], parts)
                 )
             )
             and isinstance(parts, dict) and "cli" in parts and len(parts) > 1
@@ -106,8 +107,9 @@ def review() -> tuple[dict, dict]:
     proposed = candidate(config)
     if "service" in locked:
         record = locked["service"]
-        if "appbloc" not in proposed["components"]:
-            raise ValueError("Restore the registered Appbloc before reviewing a custom lock.")
+        target = lookup(record["target"])
+        if target.product not in proposed["components"]:
+            raise ValueError(f"Restore the registered {target.product} before reviewing a custom lock.")
         proposed.update(schema=2, service=record)
     old, new = locked["components"], proposed["components"]
     changes = {
@@ -121,7 +123,7 @@ def review() -> tuple[dict, dict]:
         preview = service_merge.preview(record, staged=staged)
         detail = preview.report()
         if staged or (detail["local_changed"] and not preview.changed):
-            updated = customization.snapshot(preview.upstream, new["appbloc"])
+            updated = customization.snapshot(preview.upstream, new[preview.target.product], preview.target)
             proposed["service"] = {**updated, "reviewed_sha256": detail["local_sha256"]}
         report["service"] = detail
         report["changed"] |= preview.changed or detail["local_changed"]
@@ -136,6 +138,12 @@ def review() -> tuple[dict, dict]:
             "after_default": proposed["defaults"]["memory_mib"],
             "source": sources["memory_mib"],
         }
+    kube = standalone(config)
+    if kube:
+        values, overrides = configuration.kubernetes(kube.product, config[kube.product])
+        inputs = {"configuration": config, "resolved": values}
+        report["inputs_sha256"] = rendering.digest(json.dumps(inputs, sort_keys=True).encode())
+        report["overrides"] = sorted(overrides)
     report["requires_review"] = report["changed"]
     report["next_action"] = "cloudbloc upgrade" if report["changed"] else None
     if "service" in report:
@@ -144,7 +152,7 @@ def review() -> tuple[dict, dict]:
         if detail["upstream_changed"] and not staged:
             report["next_action"] = "cloudbloc upgrade --stage"
         if not detail["compatible"] and (staged or not detail["conflicts"]):
-            report["next_action"] = f"Review {customization.FILE}"
+            report["next_action"] = f"Review {detail['path']}"
             report["requires_review"] = True
     return proposed, report
 
@@ -160,6 +168,7 @@ def describe(report: dict) -> str:
         memory = report["memory_mib"]
         lines.append("Appbloc memory default: {before_default} -> {after_default} MiB "
                      "(current source: {source})".format(**memory))
+    if "overrides" in report:
         lines.append("Preserved overrides: " + (", ".join(report["overrides"]) or "none"))
     if "service" in report:
         lines.append(service_merge.describe(report["service"]))
@@ -175,28 +184,38 @@ def save(data: dict) -> None:
         staged.replace(LOCK)
 
 
-def service() -> customization.Service:
-    return customization.resolve((read() or {}).get("service"))
+def service(target: Target = CLOUD_RUN) -> customization.Service:
+    return customization.resolve((read() or {}).get("service"), target)
 
 
-def customize(*, reset: bool) -> None:
+def validate_inputs(config: dict, target: Target) -> None:
+    if target.product not in config:
+        raise ValueError(f"Run cloudbloc add {target.product} first.")
+    if target == CLOUD_RUN:
+        configuration.resolve(config["appbloc"])
+    else:
+        configuration.kubernetes(target.product, config[target.product])
+
+
+def customize(target: Target = CLOUD_RUN, *, reset: bool) -> None:
     config, _ = project.settings()
-    if "appbloc" not in config:
-        raise ValueError("Run cloudbloc add appbloc first.")
-    configuration.resolve(config["appbloc"])
+    validate_inputs(config, target)
     if service_draft.RECEIPT.exists():
         raise ValueError("Finish or discard the pending service draft first.")
     if not reset:
         enforce()
     locked = read() or candidate(config)
-    record = customization.select(locked.get("service"), locked["components"]["appbloc"], reset=reset)
+    revision = locked["components"].get(target.product)
+    if revision is None:
+        raise ValueError("Review the newly registered target with cloudbloc upgrade --plan first.")
+    record = customization.select(target, locked.get("service"), revision, reset=reset)
     save({**locked, "schema": 2, "service": record})
     if reset:
-        print(f"Using upstream. Kept {customization.FILE}.")
-    elif record["sha256"] != rendering.digest(rendering.SERVICE.read_bytes()):
-        print(f"Upstream changed. Commit {LOCK} and {customization.FILE}, then run cloudbloc upgrade --plan.")
+        print(f"Using upstream. Kept {target.override}.")
+    elif record["sha256"] != rendering.digest(target.upstream.read_bytes()):
+        print(f"Upstream changed. Commit {LOCK} and {target.override}, then run cloudbloc upgrade --plan.")
     else:
-        print(f"Edit {customization.FILE} and commit it with {LOCK}.")
+        print(f"Edit {target.override} and commit it with {LOCK}.")
 
 
 def run(args) -> None:
@@ -204,9 +223,10 @@ def run(args) -> None:
         if read() is not None:
             raise ValueError("Already locked. Run cloudbloc upgrade --plan.")
         config, _ = project.settings()
-        if "appbloc" in config:
-            configuration.resolve(config["appbloc"])
-            customization.resolve(None)
+        target = standalone(config) or CLOUD_RUN
+        if target.product in config:
+            validate_inputs(config, target)
+            customization.resolve(None, target)
         data = candidate(config)
         with LOCK.open("x") as stream:
             stream.write(json.dumps(data, sort_keys=True, indent=2) + "\n")

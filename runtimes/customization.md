@@ -182,3 +182,95 @@ base. Cloud Run rendering stays blocked until you accept the upgrade.
   dependencies installed. Catalog CI also rehearses the old module layout,
   split module and customized service with a mock provider. No live plan
   or account is needed for those checks.
+
+## Standalone monitoring and search
+
+Use one project per Kubernetes workload. Start at the repository root.
+This example uses a synthetic image digest and needs only Python.
+
+```sh
+export PATH="$PWD/cli:$PATH"
+inputs="$PWD/cli/examples/searchbloc.json"
+work=$(mktemp -d)
+cd "$work"
+cloudbloc init
+cloudbloc add searchbloc --inputs "$inputs"
+cloudbloc plan --offline
+cloudbloc render
+```
+
+For monitoring, use [obsbloc.json](../cli/examples/obsbloc.json) and
+`cloudbloc add obsbloc --inputs "$inputs"` in a fresh directory.
+The CLI copies the input values into `cloudbloc.json`. Edit that file
+after registration. Use `cloudbloc inspect obsbloc --json` to inspect
+the selected module inputs and the active Terraform source.
+
+| Product | Supply in your own project | Optional project override |
+|---|---|---|
+| [Obsbloc](../blocs/obsbloc/terraform/kubernetes/) | Namespace, Grafana admin Secret name and pinned images. Metrics are temporary unless you specify an existing claim. | Set `retention_hours` in `overrides/obsbloc.json`. |
+| [Searchbloc](../blocs/searchbloc/terraform/kubernetes/) | Namespace, key Secret reference, dedicated data claim and pinned image. Scheduled snapshots need a separate claim. | Set `resources` in `overrides/searchbloc.json` with CPU and memory requests and limits. |
+
+Use real, reviewed image digests before planning a deployment. The examples
+use `example.invalid`. Provide Secret references only. Keep project inputs,
+previews and state private. The offline preview cannot check cluster access,
+available storage or the existence of your references.
+
+### Edit and upgrade a deployment
+
+Most changes need only the module inputs. To edit the Deployment itself,
+install the same [optional parser](#customize-one-cloud-run-service) and run
+the following in the project.
+
+```sh
+cloudbloc customize searchbloc --target kubernetes
+# Edit overrides/searchbloc/kubernetes/main.tf
+cloudbloc diff
+cloudbloc upgrade
+cloudbloc render
+```
+
+For example, add `min_ready_seconds = 12` beside `replicas = 1` inside the
+Deployment's `spec`. The CLI also accepts literal `revision_history_limit`
+and `progress_deadline_seconds` in that block. The Service stays internal.
+The module retains its single replica, security settings and volume wiring.
+Use the same [preview and draft steps](#bring-in-a-later-release) to
+review upstream changes. Without a custom file, `cloudbloc lock` opts in
+to reviewing installed updates.
+
+### Terraform handoff
+
+`render` writes a standalone root under `.cloudbloc/kubernetes/<product>`.
+It never initializes providers or contacts a cluster. The root calls the
+catalog module and references existing storage. The separate Searchbloc
+example under `examples/edge` creates storage. Keep existing deployments
+on their original roots, backends and addresses.
+
+For a new installation use your own Terraform review workflow. Select an
+explicit trusted kubeconfig path and context for each plan. Keep one state
+per cluster and workload. Back up local state separately or put the generated
+module in your existing Terraform root and use its backend. A new checkout
+does not recover state. Never point a fresh state at an existing deployment.
+The CLI refuses changes to identities, claims and Secret references in a
+rendered workspace. Treat these as separate migrations.
+
+```sh
+root=.cloudbloc/kubernetes/searchbloc
+terraform -chdir="$root" init
+terraform -chdir="$root" validate
+terraform -chdir="$root" plan -var="kubeconfig=$KUBECONFIG" -var="context=$CONTEXT"
+```
+
+Inspect the actual plan and your cluster selection. Terraform owns the
+connected plan and apply. The standalone CLI has no deploy or destroy
+command. Snapshot imports require a separate recovery procedure.
+
+### Adding a target
+
+Start with an independently usable Terraform module. For standalone Kubernetes, register
+its Deployment name, input checks, overridable fields and fixed bindings in
+[kube_inputs.py](../cli/kube_inputs.py). [targets.py](../cli/targets.py)
+uses that registration to select the module and its editable file.
+A project can only select a registered target. Keep product-specific input
+and ownership rules beside the relevant runtime. Reuse the existing lock,
+file manifest, Git merge and review code. Add a fixture and a mock upgrade
+test that proves an unchanged consumer has no resource changes.
