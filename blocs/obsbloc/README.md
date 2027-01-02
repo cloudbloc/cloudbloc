@@ -1,8 +1,9 @@
 # obsbloc
 
+- [Standalone Kubernetes module](terraform/kubernetes/) · [example](../../examples/edge/obsbloc/)
 - [gke module](terraform/gke/) · [example](../../examples/gcp/obsbloc/)
 
-## Share an existing ingress
+## Share an existing GKE ingress
 
 Within the module call, map each extra host to a service in the ingress
 namespace. The same hosts drive ingress rules, certificate names and DNS.

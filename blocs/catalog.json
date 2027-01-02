@@ -44,6 +44,10 @@
     }
   },
   "obsbloc": {
+    "kubernetes": {
+      "example": "examples/edge/obsbloc",
+      "release": "blocs/obsbloc"
+    },
     "gke": {
       "legacy": "blocs/gcp/obsbloc",
       "example": "examples/gcp/obsbloc",
