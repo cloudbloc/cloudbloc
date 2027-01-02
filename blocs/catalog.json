@@ -1,19 +1,16 @@
 {
   "agentbloc": {
     "kubernetes": {
-      "legacy": "blocs/edge/agentbloc",
       "example": "examples/edge/agentbloc",
       "release": "blocs/agentbloc"
     }
   },
   "appbloc": {
     "kubernetes": {
-      "legacy": "blocs/edge/appbloc",
       "example": "examples/edge/appbloc",
       "release": "blocs/appbloc/terraform/kubernetes"
     },
     "gke": {
-      "legacy": "blocs/gcp/appbloc",
       "example": "examples/gcp/appbloc",
       "release": "blocs/appbloc/terraform/gke"
     },
@@ -24,21 +21,18 @@
   },
   "dropbloc": {
     "kubernetes": {
-      "legacy": "blocs/edge/dropbloc",
       "example": "examples/edge/dropbloc",
       "release": "blocs/dropbloc"
     }
   },
   "guardbloc": {
     "compose": {
-      "legacy": "blocs/edge/guardbloc",
       "example": "examples/edge/guardbloc",
       "release": "blocs/guardbloc"
     }
   },
   "homebloc": {
     "compose": {
-      "legacy": "blocs/edge/homebloc",
       "example": "examples/edge/homebloc",
       "release": "blocs/homebloc"
     }
@@ -49,7 +43,6 @@
       "release": "blocs/obsbloc"
     },
     "gke": {
-      "legacy": "blocs/gcp/obsbloc",
       "example": "examples/gcp/obsbloc",
       "release": "blocs/obsbloc"
     }
@@ -60,26 +53,22 @@
       "release": "blocs/searchbloc"
     },
     "gke": {
-      "legacy": "blocs/gcp/searchbloc",
       "example": "examples/gcp/searchbloc",
       "release": "blocs/searchbloc"
     }
   },
   "sitebloc": {
     "gcs": {
-      "legacy": "blocs/gcp/sitebloc",
       "example": "examples/gcp/sitebloc",
       "release": "blocs/sitebloc"
     },
     "cloud-run": {
-      "legacy": "blocs/gcp/sitebloc/dynamic",
       "example": "examples/gcp/sitebloc/dynamic",
       "release": "blocs/sitebloc"
     }
   },
   "streambloc": {
     "compose": {
-      "legacy": "blocs/edge/streambloc",
       "example": "examples/edge/streambloc",
       "release": "blocs/streambloc"
     }

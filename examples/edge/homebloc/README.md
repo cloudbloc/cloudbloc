@@ -4,17 +4,7 @@ This example deploys HomeBloc to an edge host over SSH, using Terraform to run a
 
 It is private-network only. Use LAN/Tailscale for access.
 
-For local development, the example calls HomeBloc by relative source:
-
-```hcl
-source = "../../../blocs/homebloc/terraform/compose"
-```
-
-Use a pinned GitHub source for released HomeBloc modules:
-
-```hcl
-source = "github.com/cloudbloc/cloudbloc//blocs/edge/homebloc?ref=edge-homebloc-v0.1.0"
-```
+This example uses the [Compose module](../../../blocs/homebloc/terraform/compose/) in this checkout.
 
 ## What Terraform Does
 

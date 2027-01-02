@@ -1,5 +1,4 @@
 module "dropbloc" {
-  # source = "github.com/cloudbloc/cloudbloc//blocs/edge/dropbloc?ref=edge-dropbloc-v0.2.0"
   source = "../../../blocs/dropbloc/terraform/kubernetes"
 
   namespace      = "dropbloc"

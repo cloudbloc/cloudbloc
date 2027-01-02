@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 from pathlib import Path
 
 
@@ -16,6 +17,7 @@ def modules() -> list[Path]:
     assert packages.keys() == versions.keys(), "Release paths differ"
     helpers = set(Path("modules/gcp").glob("*/"))
     releases = {str(path) for path in helpers}
+    assert set(catalog) == {p.name for p in Path("blocs").iterdir() if p.is_dir()}, "Unexpected product directory"
     targets = set()
     for product, entries in catalog.items():
         for runtime, entry in entries.items():
@@ -23,18 +25,13 @@ def modules() -> list[Path]:
             example = Path(entry["example"])
             assert example.is_dir(), entry
             source = os.path.relpath(module, example)
-            assert source in (example / "main.tf").read_text(), example
+            sources = re.findall(r'^  source\s*=\s*"([^"]+)"', (example / "main.tf").read_text(), re.M)
+            assert sources == [source], example
             assert Path(entry["release"]) in (module, *module.parents), entry
             releases.add(entry["release"])
             files = sorted(module.glob("*.tf"))
             assert files, module
             targets.add(module)
-            if "legacy" not in entry:
-                continue
-            legacy = Path(entry["legacy"])
-            assert {p.name for p in files} == {p.name for p in legacy.glob("*.tf")}, legacy
-            for path in files:
-                assert path.samefile(legacy / path.name), path
     assert targets == set(Path("blocs").glob("*/terraform/*/")), "Unregistered target"
     assert releases == packages.keys(), "Unmapped release package"
     # Nested profiles share the parent release but have their own Terraform tests.

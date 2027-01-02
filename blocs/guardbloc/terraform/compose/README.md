@@ -74,7 +74,7 @@ terraform apply \
 Module source for released usage:
 
 ```hcl
-source = "github.com/cloudbloc/cloudbloc//blocs/edge/guardbloc?ref=edge-guardbloc-v0.1.0"
+source = "github.com/cloudbloc/cloudbloc//blocs/guardbloc/terraform/compose?ref=edge-guardbloc-v0.3.0"
 # source = "../../../blocs/guardbloc/terraform/compose"
 ```
 

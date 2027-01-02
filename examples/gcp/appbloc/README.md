@@ -1,7 +1,7 @@
 # Appbloc on an existing GKE cluster
 
-Start with [main.tf](main.tf) for the actual module call. This example pins
-a released version, serves [static HTML](static/index.html) and requests a
+Start with [main.tf](main.tf) for the actual module call. This example uses
+the GKE module in this checkout, serves [static HTML](static/index.html) and requests a
 new DNS zone. For Cloud Run use the [separate example](cloud-run/).
 
 1. Set the [inputs](variables.tf) privately. [The provider](providers.tf)
@@ -11,7 +11,7 @@ new DNS zone. For Cloud Run use the [separate example](cloud-run/).
 2. Follow the [GCS backend steps](../../README.md#use-an-example-in-your-project).
    Keep an existing deployment on its current backend and state.
 3. Review the plan for DNS, IP, load balancer, certificate and workload
-   changes. If another stack owns DNS, review the pinned module's DNS inputs
+   changes. If another stack owns DNS, review the GKE module's DNS inputs
    and change the example's `create_dns_zone = true` before planning.
    Never delegate an existing domain as part of a test.
 

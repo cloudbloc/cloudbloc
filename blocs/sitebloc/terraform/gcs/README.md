@@ -5,7 +5,7 @@ This module creates a Google Cloud Storage bucket configured for static site hos
 Usage (module call)
 ```hcl
 module "sitebloc" {
-  source    = "github.com/cloudbloc/cloudbloc//blocs/gcp/sitebloc?ref=gcp-sitebloc-0.0.1"
+  source    = "github.com/cloudbloc/cloudbloc//blocs/sitebloc/terraform/gcs?ref=gcp-sitebloc-v0.1.0"
   site_name = "sitebloc-demo"
   location  = "US"
 }

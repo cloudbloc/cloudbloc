@@ -92,7 +92,7 @@ From an example/root module, pass the Tiny host and storage settings:
 
 ```hcl
 module "streambloc" {
-  source = "github.com/cloudbloc/cloudbloc//blocs/edge/streambloc?ref=edge-streambloc-v0.1.0"
+  source = "github.com/cloudbloc/cloudbloc//blocs/streambloc/terraform/compose?ref=edge-streambloc-v0.2.0"
   # source = "../../../blocs/streambloc/terraform/compose"
 
   tiny_host = "192.0.2.10"
