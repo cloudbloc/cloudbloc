@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 
+import configuration
 import kube_inputs
 import project
 import rendering
@@ -32,11 +33,8 @@ provider "kubernetes" {
 """
 
 
-def sources(product: str, inputs: dict, content: bytes) -> dict[str, bytes]:
-    """Copy the canonical module layout. Never run example roots that own storage."""
-    if product not in targets.KUBERNETES:
-        raise ValueError("Unsupported Kubernetes module.")
-    inputs = kube_inputs.validate(product, inputs)
+def _sources(product: str, inputs: dict, content: bytes) -> dict[str, bytes]:
+    """Render the validated module inputs without consulting example roots or state."""
     module = targets.KUBERNETES[product].module
     files = rendering.module_files(module, product)
     files[f"{product}/main.tf"] = content
@@ -53,8 +51,11 @@ def workspace(product: str) -> Path:
     return project.WORK / "kubernetes" / product
 
 
-def install(product: str, inputs: dict, content: bytes) -> Path:
-    files = sources(product, inputs, content)
+def install(product: str, spec: dict, content: bytes) -> Path:
+    if product not in targets.KUBERNETES:
+        raise ValueError("Unsupported Kubernetes module.")
+    inputs, _ = configuration.kubernetes(product, spec)
+    files = _sources(product, inputs, content)
     target = workspace(product)
     if project.WORK.is_symlink() or target.parent.is_symlink():
         raise ValueError("Refusing a linked Kubernetes workspace.")

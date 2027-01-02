@@ -27,7 +27,7 @@ class RuntimeContracts(unittest.TestCase):
     def test_catalog_boundaries(self):
         catalog = json.loads((ROOT / "blocs/catalog.json").read_text())
         contracts = json.loads(
-            (ROOT / "runtimes/contracts.v1.json").read_text(), object_pairs_hook=unique_fields
+            (ROOT / "docs/runtimes/contracts.v1.json").read_text(), object_pairs_hook=unique_fields
         )
         targets = {
             f"{product}/{runtime}": ROOT / "blocs" / product / "terraform" / runtime

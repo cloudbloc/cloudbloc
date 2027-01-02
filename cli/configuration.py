@@ -49,6 +49,8 @@ def resolve(spec: dict) -> Resolution:
     base = SourceApp(**spec) if "dockerfile" in spec else Workload(**spec)
     sources = {key: str(CONFIG) if key in spec else "default" for key in asdict(base)}
     overrides = read_overrides()
+    if not overrides:
+        return Resolution(base, sources)
     try:
         app = replace(base, **overrides)
     except (TypeError, ValueError) as error:

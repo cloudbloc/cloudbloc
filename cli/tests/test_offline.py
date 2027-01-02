@@ -24,7 +24,7 @@ class OfflineAcceptance(unittest.TestCase):
 
     def call(self, *args, fails=False):
         result = subprocess.run(
-            [sys.executable, "-B", CLI, *args], cwd=self.directory, capture_output=True, text=True,
+            [sys.executable, "-B", "-S", CLI, *args], cwd=self.directory, capture_output=True, text=True,
             env={"PATH": str(self.directory / "no-tools")}, input="", timeout=10,
         )
         self.assertEqual(result.returncode != 0, fails, result.stderr)

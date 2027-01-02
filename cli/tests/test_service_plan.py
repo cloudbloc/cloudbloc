@@ -3,7 +3,7 @@
 import unittest
 
 import project
-import service_plan
+from customization import service_plan
 
 
 def resource(address, after, action="no-op", unknown=None):

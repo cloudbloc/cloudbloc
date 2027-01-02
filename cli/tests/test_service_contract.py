@@ -6,8 +6,7 @@ import unittest
 from unittest.mock import patch
 
 from rendering import SERVICE
-import hcl_contract
-import service_contract
+from customization import hcl_contract, service_contract
 
 
 class OptionalParserTests(unittest.TestCase):

@@ -11,11 +11,11 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import customization
 import lockfile
 import project
 import rendering
-import service_draft
+from customization import service_draft, source
+from targets import CLOUD_RUN
 
 
 @unittest.skipUnless(importlib.util.find_spec("hcl2"), "requires cli/requirements-customize.txt")
@@ -27,7 +27,7 @@ class UpgradeTests(unittest.TestCase):
         os.chdir(temp.name)
         project.initialize(None)
         project.add(project.Workload("orders", project.DEMO, 80))
-        self.source = customization.CLOUD_RUN.override
+        self.source = CLOUD_RUN.override
         self.source.parent.mkdir(parents=True)
         self.git("init", "-q")
         self.upstream = rendering.SERVICE.read_bytes()
@@ -39,7 +39,7 @@ class UpgradeTests(unittest.TestCase):
     def previous_release(self, base, local):
         locked = lockfile.candidate(project.settings()[0])
         locked["components"]["appbloc"] = "a" * 64
-        locked.update(schema=2, service=customization.snapshot(base, "a" * 64))
+        locked.update(schema=2, service=source.snapshot(base, "a" * 64))
         lockfile.save(locked)
         self.source.write_bytes(local)
         self.git("add", ".")

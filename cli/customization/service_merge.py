@@ -6,9 +6,10 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
-import customization
 import rendering
 from targets import CLOUD_RUN, Target, lookup
+
+from .source import check_path
 
 
 def difference(before: bytes, after: bytes, source: str, result: str) -> str:
@@ -89,7 +90,7 @@ class Preview:
 
 def preview(record: dict, *, staged: bool = False) -> Preview:
     target = lookup(record["target"])
-    customization.check_path(target)
+    check_path(target)
     base = record["base"].encode()
     local = target.override.read_bytes()
     upstream = target.upstream.read_bytes()

@@ -30,6 +30,20 @@ class LockTests(unittest.TestCase):
         self.assertEqual(result.returncode != 0, fails, result.stderr)
         return result.stderr if fails else result.stdout
 
+    def test_lock_covers_customization_code_and_ignores_tests(self):
+        root = Path.cwd()
+        for name in ("cloudbloc", "requirements-customize.txt", "project.py",
+                     "customization/source.py", "tests/test_example.py"):
+            file = root / "cli" / name
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_text("original")
+        with patch.object(project, "ROOT", root):
+            before = lockfile.fingerprint("cli")
+            (root / "cli/tests/test_example.py").write_text("test change")
+            self.assertEqual(before, lockfile.fingerprint("cli"))
+            (root / "cli/customization/source.py").write_text("source change")
+            self.assertNotEqual(before, lockfile.fingerprint("cli"))
+
     def simulate_previous_version(self):
         self.invoke("lock")
         old = lockfile.read()

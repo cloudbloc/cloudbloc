@@ -8,14 +8,14 @@ from dataclasses import asdict
 from pathlib import Path
 
 import configuration
-import customization
 import lockfile
 import preflight
 import project
-import service_plan
 import rendering
+from customization.source import Service
 from project import WORK, SourceApp, Workload, workspace
 from promotion import Options
+from targets import CLOUD_RUN
 
 
 def state_prefix(app: Workload | SourceApp, cloud: dict) -> str:
@@ -24,7 +24,7 @@ def state_prefix(app: Workload | SourceApp, cloud: dict) -> str:
 
 def preview(
     app: Workload | SourceApp, cloud: dict, options: Options, *,
-    work: Path, machine: bool, service: customization.Service | None = None,
+    work: Path, machine: bool, service: Service | None = None,
 ) -> str:
     """Inspect intent and existing workspace metadata without contacting providers."""
     service = service or lockfile.service()
@@ -110,7 +110,7 @@ def check_target(app: Workload | SourceApp, cloud: dict, bucket: str | None, *, 
 
 def render(
     app: Workload, cloud: dict, bucket: str | None = None, *,
-    work: Path = WORK, service: customization.Service | None = None,
+    work: Path = WORK, service: Service | None = None,
 ) -> Path:
     service = service or lockfile.service()
     backend = check_target(app, cloud, bucket, work=work)
@@ -133,7 +133,7 @@ def approval_inputs(target: Path) -> dict:
     """Bind a custom deployment to its inputs and provider selection."""
     lockfile.enforce()
     files = rendering.existing(target)
-    for path in (project.CONFIG, configuration.OVERRIDE, lockfile.LOCK, customization.CLOUD_RUN.override,
+    for path in (project.CONFIG, configuration.OVERRIDE, lockfile.LOCK, CLOUD_RUN.override,
                  target / ".terraform.lock.hcl", target / ".terraform/terraform.tfstate"):
         if path.is_symlink():
             raise ValueError(f"Refusing linked approval input {path}.")
@@ -144,7 +144,7 @@ def approval_inputs(target: Path) -> dict:
 
 def run(
     action: str, app: Workload, cloud: dict, bucket: str | None = None, *,
-    work: Path = WORK, service: customization.Service | None = None,
+    work: Path = WORK, service: Service | None = None,
 ) -> None:
     if action not in {"render", "plan", "deploy"}:
         raise ValueError("Cloud destruction is not supported. Use Terraform after reviewing state.")
@@ -177,6 +177,8 @@ def run(
         saved = json.loads(subprocess.check_output([*terraform, "show", "-json", str(plan)]))
         review(saved)
         if custom:
+            from customization import service_plan
+
             service_plan.review(saved, app, cloud, service.edits)
         if action == "plan" or result.returncode == 0:
             return

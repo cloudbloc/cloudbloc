@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING
 
-from hcl_contract import ResourceContract, source
+from .hcl_contract import ResourceContract, source
 
 if TYPE_CHECKING:
     from lark import Tree

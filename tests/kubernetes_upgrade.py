@@ -34,8 +34,8 @@ def prepare(root: Path, module: Path) -> None:
     fixture = 'mock_provider "kubernetes" {}\n'
     for name, files in (
         ("baseline", baseline),
-        ("copy", kube_render.sources(product, bound, upstream)),
-        ("edit", kube_render.sources(product, bound, edited)),
+        ("copy", kube_render._sources(product, bound, upstream)),
+        ("edit", kube_render._sources(product, bound, edited)),
     ):
         files["providers.tf"] = versions  # Use the test provider, never a cluster context.
         for relative, content in files.items():
