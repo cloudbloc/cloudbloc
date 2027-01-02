@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0](https://github.com/cloudbloc/cloudbloc/compare/gcp-searchbloc-v1.1.0...gcp-searchbloc-v1.2.0) (2027-01-02)
+
+
+### Features
+
+* **searchbloc:** add private production profile and recoverable backups ([#108](https://github.com/cloudbloc/cloudbloc/issues/108)) ([88e81c9](https://github.com/cloudbloc/cloudbloc/commit/88e81c9472317d214bd9f422b23431a69566b166))
+
 ## [1.1.0](https://github.com/cloudbloc/cloudbloc/compare/gcp-searchbloc-v1.0.0...gcp-searchbloc-v1.1.0) (2027-01-02)
 
 
