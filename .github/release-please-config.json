@@ -34,6 +34,10 @@
       "release-type": "terraform-module",
       "component": "edge-guardbloc"
     },
+    "modules/gcp/backup-bucket": {
+      "release-type": "terraform-module",
+      "component": "backup-bucket"
+    },
     "modules/gcp/cloudarmor": {
       "release-type": "terraform-module",
       "component": "cloudarmor"
