@@ -8,7 +8,8 @@ from dataclasses import asdict
 from pathlib import Path
 
 import preflight
-from project import ROOT, WORK, SourceApp, Workload, workspace
+import rendering
+from project import WORK, SourceApp, Workload, workspace
 from promotion import Options
 
 
@@ -100,21 +101,7 @@ def render(app: Workload, cloud: dict, bucket: str | None = None, *, work: Path 
     backend = check_target(app, cloud, bucket, work=work)
     workspace()
     target = work / "gcp"
-    module = target / "appbloc"
-    module.mkdir(parents=True, exist_ok=True)
-    example = ROOT / "examples/gcp/appbloc/cloud-run"
-    sources = ROOT / "blocs/appbloc/terraform/cloud-run"
-    inputs = target / "workload.auto.tfvars.json"
-    if backend:
-        (target / "backend.tf.json").write_text(backend)
-    for file in example.glob("*.tf"):
-        content = file.read_text().replace("../../../../blocs/appbloc/terraform/cloud-run", "./appbloc")
-        (target / file.name).write_text(content)
-    for file in sources.glob("*.tf"):
-        (module / file.name).write_text(file.read_text())
-    # Explicit null keeps ambient TF_VAR values from changing the default identity.
-    values = {**asdict(app), "runtime_service_account": None, **cloud}
-    inputs.write_text(json.dumps(values, indent=2))
+    rendering.install(target, app, cloud, backend, rendering.SERVICE.read_bytes())
     return target
 
 
