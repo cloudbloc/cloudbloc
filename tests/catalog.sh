@@ -10,13 +10,13 @@ python3 -B -m unittest discover -s scripts/migrations
 python3 tests/public_inputs.py
 python3 tests/image_defaults.py
 python3 -B -m unittest discover -s examples/edge/searchbloc
+python3 -B tests/test_search_archive.py
 terraform fmt -check -recursive
+# Preserve relative module paths for profiles that compose an existing target.
+git checkout-index -a --prefix="$work/checkout/"
 while read -r module; do
   echo "Checking $module"
-  target="$work/${module//\//_}"
-  mkdir "$target"
-  # Include tracked assets without copying local secrets, state or provider caches.
-  git -C "$module" ls-files -z | tar -C "$module" --null -T - -cf - | tar -xf - -C "$target"
+  target="$work/checkout/$module"
   terraform -chdir="$target" init -backend=false -input=false -no-color >/dev/null
   terraform -chdir="$target" validate -no-color
   if [[ "$module" == blocs/appbloc/terraform/cloud-run ]]; then
@@ -31,6 +31,11 @@ while read -r module; do
     terraform -chdir="$target" test -no-color
   fi
 done < "$work/modules"
+
+production="$work/checkout/examples/edge/searchbloc/production"
+terraform -chdir="$production" init -backend=false -input=false -no-color >/dev/null
+terraform -chdir="$production" validate -no-color
+python3 -B tests/search_upgrade.py "$production"
 
 python3 tests/validate_roots.py
 bootstrap="$work/agentbloc-bootstrap"
