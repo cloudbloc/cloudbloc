@@ -82,7 +82,7 @@ class ConfigurationTests(unittest.TestCase):
         self.override.unlink()
         self.override.symlink_to(project.CONFIG.absolute())
         with self.assertRaisesRegex(ValueError, "linked"):
-            configuration.read_overrides()
+            configuration.resolve(json.loads(self.base)["appbloc"])
         self.assertFalse(project.WORK.exists())
 
     def test_old_release_is_explicitly_512(self):

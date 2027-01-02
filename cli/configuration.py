@@ -11,10 +11,6 @@ OVERRIDE = Path("overrides/appbloc.json")
 EDITABLE = frozenset({"memory_mib", "container_port", "health_path"})
 
 
-def read_overrides() -> dict:
-    return load_overrides(OVERRIDE, EDITABLE)
-
-
 def load_overrides(path: Path, editable: frozenset[str]) -> dict:
     if path.parent.is_symlink() or path.is_symlink():
         raise ValueError(f"Refusing a linked {path}.")
@@ -48,7 +44,7 @@ class Resolution:
 def resolve(spec: dict) -> Resolution:
     base = SourceApp(**spec) if "dockerfile" in spec else Workload(**spec)
     sources = {key: str(CONFIG) if key in spec else "default" for key in asdict(base)}
-    overrides = read_overrides()
+    overrides = load_overrides(OVERRIDE, EDITABLE)
     if not overrides:
         return Resolution(base, sources)
     try:
