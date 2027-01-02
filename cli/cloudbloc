@@ -63,6 +63,10 @@ def main() -> None:
         if command is not init:
             command.add_argument("--env")
             command.add_argument("--local-port", type=int)
+    customize = commands.add_parser("customize", help="Edit the Appbloc Cloud Run service in this project")
+    customize.add_argument("product", choices=["appbloc"])
+    customize.add_argument("--target", required=True, choices=["cloud-run"])
+    customize.add_argument("--reset", action="store_true", help="Use upstream without deleting local edits")
     commands.add_parser("lock", help="Record installed components for this project")
     diff = commands.add_parser("diff", help="Compare installed components with cloudbloc.lock")
     upgrade = commands.add_parser("upgrade", help="Review and accept installed components")
@@ -72,6 +76,9 @@ def main() -> None:
     args = parser.parse_args()
     if args.action == "plan" and args.json and not args.offline:
         parser.error("Use --json with --offline to preview without provider calls.")
+    if args.action == "customize":
+        lockfile.customize(reset=args.reset)
+        return
     if args.action in {"lock", "diff", "upgrade"}:
         lockfile.run(args)
         return
@@ -141,7 +148,7 @@ def main() -> None:
         parser.error("Run cloudbloc add appbloc first.")
     resolved = configuration.resolve(config["appbloc"])
     if args.action == "inspect":
-        print(resolved.describe(machine=args.json))
+        print(resolved.describe(machine=args.json, service=lockfile.service().describe()))
         return
     app = resolved.app
     cloud = profile.cloud if profile else cloud or default
@@ -155,10 +162,11 @@ def main() -> None:
         return
     if args.action == "down":
         parser.error("Cloud destruction is not supported.")
+    service = lockfile.service()
     options = promotion.Options.parse(config.get("promotion", {}))
     work = project.cloud_workspace(cloud, named=profile is not None)
     if args.action == "plan" and args.offline:
-        print(cloud_run.preview(app, cloud, options, work=work, machine=args.json))
+        print(cloud_run.preview(app, cloud, options, work=work, machine=args.json, service=service))
         return
     cost = options.usage.check(cloud["region"], app.memory_mib) if options.usage else None
     if cost:
@@ -171,7 +179,7 @@ def main() -> None:
         print(f"Published image {app.image}")
         if args.action == "publish":
             return
-    cloud_run.run(args.action, app, cloud, options.state_bucket, work=work)
+    cloud_run.run(args.action, app, cloud, options.state_bucket, work=work, service=service)
 
 
 if __name__ == "__main__":

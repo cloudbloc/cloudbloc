@@ -7,11 +7,12 @@ import tempfile
 from pathlib import Path
 
 import configuration
+import customization
 import project
 
 LOCK = Path("cloudbloc.lock")
 COMPONENTS = {
-    "cli": ("cli/cloudbloc", "cli/*.py"),
+    "cli": ("cli/cloudbloc", "cli/*.py", "cli/requirements-customize.txt"),
     "appbloc": ("blocs/appbloc/terraform/cloud-run/*.tf", "examples/gcp/appbloc/cloud-run/*.tf"),
     "agentbloc": tuple("blocs/agentbloc/" + pattern for pattern in (
         "cli/agentbloc", "cli/*.py", "cli/templates/**/*.tmpl", "*.py",
@@ -60,8 +61,16 @@ def read() -> dict | None:
         data = json.loads(LOCK.read_text(), object_pairs_hook=project.unique_fields)
         parts = data["components"]
         valid = (
-            set(data) == {"schema", "components", "defaults"}
-            and type(data["schema"]) is int and data["schema"] == 1
+            type(data["schema"]) is int
+            and (
+                (data["schema"] == 1 and set(data) == {"schema", "components", "defaults"})
+                or (
+                    data["schema"] == 2
+                    and set(data) == {"schema", "components", "defaults", "service"}
+                    and "appbloc" in parts
+                    and customization.valid(data["service"])
+                )
+            )
             and isinstance(parts, dict) and "cli" in parts and len(parts) > 1
             and set(parts) <= COMPONENTS.keys()
             and all(re.fullmatch("[0-9a-f]{64}", value) for value in parts.values())
@@ -76,7 +85,10 @@ def read() -> dict | None:
 
 def enforce() -> None:
     locked = read()
-    if locked is not None and locked != candidate(project.settings()[0]):
+    if locked is None:
+        return
+    installed = candidate(project.settings()[0])
+    if (locked["components"], locked["defaults"]) != (installed["components"], installed["defaults"]):
         raise ValueError("Installation differs from cloudbloc.lock. Run cloudbloc upgrade --plan.")
 
 
@@ -86,6 +98,11 @@ def review() -> tuple[dict, dict]:
         raise ValueError("Run cloudbloc lock first.")
     config, _ = project.settings()
     proposed = candidate(config)
+    if "service" in locked:
+        record = locked["service"]
+        if record["active"]:
+            customization.resolve(record)
+        proposed.update(schema=2, service=record)
     old, new = locked["components"], proposed["components"]
     changes = {
         name: {"before": old.get(name), "after": new.get(name)}
@@ -118,6 +135,33 @@ def describe(report: dict) -> str:
     return "\n".join(lines)
 
 
+def save(data: dict) -> None:
+    with tempfile.TemporaryDirectory(dir=".") as directory:
+        staged = Path(directory) / LOCK
+        staged.write_text(json.dumps(data, sort_keys=True, indent=2) + "\n")
+        staged.replace(LOCK)
+
+
+def service() -> customization.Service:
+    return customization.resolve((read() or {}).get("service"))
+
+
+def customize(*, reset: bool) -> None:
+    config, _ = project.settings()
+    if "appbloc" not in config:
+        raise ValueError("Run cloudbloc add appbloc first.")
+    configuration.resolve(config["appbloc"])
+    if not reset:
+        enforce()
+    locked = read() or candidate(config)
+    record = customization.select(locked.get("service"), locked["components"]["appbloc"], reset=reset)
+    save({**locked, "schema": 2, "service": record})
+    if reset:
+        print(f"Using upstream. Kept {customization.FILE}.")
+    else:
+        print(f"Edit {customization.FILE} and commit it with {LOCK}.")
+
+
 def run(args) -> None:
     if args.action == "lock":
         if read() is not None:
@@ -142,8 +186,5 @@ def run(args) -> None:
         raise ValueError("Upgrade cancelled.")
     if review() != (proposed, report):
         raise ValueError("Review changed. Run cloudbloc upgrade --plan again.")
-    with tempfile.TemporaryDirectory(dir=".") as directory:
-        staged = Path(directory) / LOCK
-        staged.write_text(json.dumps(proposed, sort_keys=True, indent=2) + "\n")
-        staged.replace(LOCK)
+    save(proposed)
     print("Updated cloudbloc.lock. Run cloudbloc plan before deployment.")

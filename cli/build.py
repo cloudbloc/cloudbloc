@@ -19,11 +19,14 @@ def build_image() -> str:
             ".agentbloc", "agentbloc.json", "cloudbloc-agentbloc",
             "*.tfvars*", ".env", ".env.*", ".ssh", ".aws", ".kube", "credentials.json", "*.pem", "*.key", ".venv", "__pycache__",
         )
-        shutil.copytree(".", context, symlinks=True, ignore=ignore)
-        # Keep deployment metadata out of images without following a project symlink.
-        overrides = context / "overrides"
-        if overrides.is_dir() and not overrides.is_symlink():
-            (overrides / "appbloc.json").unlink(missing_ok=True)
+
+        def exclusions(folder, names):
+            skipped = ignore(folder, names)
+            if Path(folder) == Path("overrides"):
+                skipped.update({"appbloc", "appbloc.json"})
+            return skipped
+
+        shutil.copytree(".", context, symlinks=True, ignore=exclusions)
         iid = Path(tmp) / "image.id"
         subprocess.run(
             ["docker", "build", "--builder", "default", "--load", "--iidfile", str(iid), str(context)],
