@@ -31,12 +31,12 @@ def register(args, config: dict) -> None:
 
 def run(target: Target, config: dict, action: str, machine: bool) -> None:
     product = target.product
-    inputs, overrides = configuration.kubernetes(product, config[product])
     service = lockfile.service(target)
     if action == "render":
-        workspace = kube_render.install(product, inputs, service.content)
+        workspace = kube_render.install(product, config[product], service.content)
         print(f"Rendered {workspace}. Review before running terraform -chdir={workspace} init.")
         return
+    inputs, overrides = configuration.kubernetes(product, config[product])
     warnings = []
     if product == "obsbloc" and not inputs.get("metrics_claim"):
         warnings.append("Metrics are temporary. Pod replacement discards history.")

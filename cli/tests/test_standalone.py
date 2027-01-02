@@ -9,10 +9,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import customization
 import lockfile
 import project
 import targets
+from customization import source
 
 CLI = project.ROOT / "cli/cloudbloc"
 EXAMPLES = project.ROOT / "cli/examples"
@@ -37,6 +37,15 @@ class StandaloneTests(unittest.TestCase):
 
     def add(self, product):
         self.cli("add", product, "--inputs", EXAMPLES / f"{product}.json")
+
+    def test_basic_workflow_without_site_packages_or_lock(self):
+        for args in (("add", "searchbloc", "--inputs", EXAMPLES / "searchbloc.json"),
+                     ("plan", "--offline"), ("render",)):
+            subprocess.run([sys.executable, "-B", "-S", CLI, *args], check=True,
+                           env={"PATH": "/no-tools"}, capture_output=True, timeout=10)
+        self.assertTrue((project.WORK / "kubernetes/searchbloc/main.tf.json").is_file())
+        self.assertFalse(lockfile.LOCK.exists())
+        self.assertFalse(Path("overrides").exists())
 
     def test_private_inputs_and_offline_render(self):
         self.add("obsbloc")
@@ -136,7 +145,7 @@ class StandaloneTests(unittest.TestCase):
         target.override.write_bytes(local)
         old = lockfile.candidate(project.settings()[0])
         old["components"]["obsbloc"] = "a" * 64
-        old.update(schema=2, service=customization.snapshot(base, "a" * 64, target))
+        old.update(schema=2, service=source.snapshot(base, "a" * 64, target))
         lockfile.save(old)
         subprocess.run(["git", "init", "-q"], check=True)
         subprocess.run(["git", "add", "."], check=True)

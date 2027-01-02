@@ -31,7 +31,9 @@ def use_checkout(root: Path) -> list[Path]:
 def main() -> None:
     with tempfile.TemporaryDirectory() as directory:
         root = Path(directory)
-        subprocess.run(["git", "checkout-index", "-a", f"--prefix={root}/"], check=True)
+        # Validate the Terraform distribution without the optional top-level CLI.
+        files = subprocess.check_output(["git", "ls-files", "-z", "--", "blocs", "modules", "examples", "foundations"])
+        subprocess.run(["git", "checkout-index", "-z", "--stdin", f"--prefix={root}/"], input=files, check=True)
         roots = use_checkout(root)
         roots.extend(p.parent for p in (root / "foundations").rglob("main.tf"))
         for folder in roots:

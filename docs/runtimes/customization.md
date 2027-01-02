@@ -7,12 +7,12 @@ boundary that owns the change.
 |---|---|---|
 | Change Appbloc memory or HTTP settings | Project's `overrides/appbloc.json` | Revalidate the explicit values and inherit defaults for omitted fields. |
 | Use existing infrastructure | Caller supplies a documented [binding](contracts.v1.json), such as a Searchbloc claim or an Appbloc runtime account | The caller maintains the external resource. Review changes in lifecycle or access separately. |
-| Add behavior | Compose outputs and inputs in the caller's root, or package a custom [Agentbloc adapter](../blocs/agentbloc/CLI.md) | Upgrade the product independently and retest the integration against its contract. |
+| Add behavior | Compose outputs and inputs in the caller's root, or package a custom [Agentbloc adapter](../../blocs/agentbloc/CLI.md) | Upgrade the product independently and retest the integration against its contract. |
 | Replace the implementation | Today a Terraform caller can pin its own module source. The CLI supports the Cloud Run service edits below. | The owner maintains the replaced code and reviews upstream fixes. Other components can still advance. |
 
 ## Try a field override today
 
-From a checkout, use a temporary project with the [sample app](../examples/appbloc/python).
+From a checkout, use a temporary project with the [sample app](../../examples/appbloc/python).
 These commands do not deploy or contact providers.
 
 ```sh
@@ -62,7 +62,7 @@ Keep the old pin and lock until the project has migrated.
    storage change separately. Keep rollback artifacts and a private state
    backup before approved changes.
 
-The [lock](../cli/lockfile.py) fingerprints installed CLI and registered
+The [lock](../../cli/lockfile.py) fingerprints installed CLI and registered
 component files and records the Appbloc memory default. It does not download
 updates, pin every Terraform dependency or cover project files. Changing
 2048 to 1024 under the same key can leave the component diff unchanged.
@@ -71,7 +71,7 @@ Keep the project diff and both effective configurations in review.
 ## Reviewing a contract change
 
 Review one product and runtime at a time against the downstream revision.
-Use the [catalog](../blocs/catalog.json) to identify the actual release unit.
+Use the [catalog](../../blocs/catalog.json) to identify the actual release unit.
 For example, both Searchbloc targets share a release. Appbloc targets are
 released separately. A package version alone cannot establish compatibility.
 
@@ -199,7 +199,7 @@ cloudbloc plan --offline
 cloudbloc render
 ```
 
-For monitoring, use [obsbloc.json](../cli/examples/obsbloc.json) and
+For monitoring, use [obsbloc.json](../../cli/examples/obsbloc.json) and
 `cloudbloc add obsbloc --inputs "$inputs"` in a fresh directory.
 The CLI copies the input values into `cloudbloc.json`. Edit that file
 after registration. Use `cloudbloc inspect obsbloc --json` to inspect
@@ -207,8 +207,8 @@ the selected module inputs and the active Terraform source.
 
 | Product | Supply in your own project | Optional project override |
 |---|---|---|
-| [Obsbloc](../blocs/obsbloc/terraform/kubernetes/) | Namespace, Grafana admin Secret name and pinned images. Metrics are temporary unless you specify an existing claim. | Set `retention_hours` in `overrides/obsbloc.json`. |
-| [Searchbloc](../blocs/searchbloc/terraform/kubernetes/) | Namespace, key Secret reference, dedicated data claim and pinned image. Scheduled snapshots need a separate claim. | Set `resources` in `overrides/searchbloc.json` with CPU and memory requests and limits. |
+| [Obsbloc](../../blocs/obsbloc/terraform/kubernetes/) | Namespace, Grafana admin Secret name and pinned images. Metrics are temporary unless you specify an existing claim. | Set `retention_hours` in `overrides/obsbloc.json`. |
+| [Searchbloc](../../blocs/searchbloc/terraform/kubernetes/) | Namespace, key Secret reference, dedicated data claim and pinned image. Scheduled snapshots need a separate claim. | Set `resources` in `overrides/searchbloc.json` with CPU and memory requests and limits. |
 
 Use real, reviewed image digests before planning a deployment. The examples
 use `example.invalid`. Provide Secret references only. Keep project inputs,
@@ -268,7 +268,7 @@ command. Snapshot imports require a separate recovery procedure.
 
 Start with an independently usable Terraform module. For standalone Kubernetes, register
 its Deployment name, input checks, overridable fields and fixed bindings in
-[kube_inputs.py](../cli/kube_inputs.py). [targets.py](../cli/targets.py)
+[kube_inputs.py](../../cli/kube_inputs.py). [targets.py](../../cli/targets.py)
 uses that registration to select the module and its editable file.
 A project can only select a registered target. Keep product-specific input
 and ownership rules beside the relevant runtime. Reuse the existing lock,

@@ -13,7 +13,8 @@ python3 -B -m unittest discover -s examples/edge/searchbloc
 python3 -B tests/test_search_archive.py
 terraform fmt -check -recursive
 # Preserve relative module paths for profiles that compose an existing target.
-git checkout-index -a --prefix="$work/checkout/"
+git ls-files -z -- blocs modules examples foundations |
+  git checkout-index -z --stdin --prefix="$work/checkout/"
 while read -r module; do
   echo "Checking $module"
   target="$work/checkout/$module"

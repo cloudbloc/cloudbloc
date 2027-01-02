@@ -2,7 +2,7 @@
 
 import unittest
 
-from service_merge import Preview, merge
+from customization.service_merge import Preview, merge
 
 
 class MergeTests(unittest.TestCase):

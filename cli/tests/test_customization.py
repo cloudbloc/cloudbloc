@@ -10,10 +10,10 @@ from pathlib import Path
 from unittest.mock import patch
 
 import cloud_run
-import customization
 import lockfile
 import project
 import rendering
+from targets import CLOUD_RUN
 
 CLI = project.ROOT / "cli/cloudbloc"
 
@@ -29,7 +29,7 @@ class CustomizationTests(unittest.TestCase):
         self.cloud = project.cloud_settings("example-project", "us-central1", False)
         project.initialize(None)
         project.add(self.app)
-        self.file = customization.CLOUD_RUN.override
+        self.file = CLOUD_RUN.override
         self.command = ("customize", "appbloc", "--target", "cloud-run")
 
     def call(self, *args, fails=False):
@@ -108,7 +108,7 @@ class CustomizationTests(unittest.TestCase):
             plan.write_bytes(b"changed")
             return self.cloud["project_id"]
 
-        with patch("subprocess.run", side_effect=terraform), patch("service_plan.review"), patch(
+        with patch("subprocess.run", side_effect=terraform), patch("customization.service_plan.review"), patch(
             "subprocess.check_output", return_value=b'{"resource_changes":[]}'
         ), patch("builtins.input", side_effect=confirm), self.assertRaisesRegex(ValueError, "Review changed"):
             cloud_run.run("deploy", self.app, self.cloud)

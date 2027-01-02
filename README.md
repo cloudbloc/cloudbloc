@@ -5,7 +5,10 @@
 
 # Cloudbloc — Cloud Building Blocks
 
-[Try the Appbloc CLI](cli/) to run a local HTTP service and render private Cloud Run infrastructure from the same image.
+[Choose a Terraform module](blocs/) · [Try a mock deployment](examples/#try-a-mock-plan) · [Optional CLI](cli/)
+
+Use a bloc directly in your existing Terraform project. The CLI adds offline previews,
+rendering and upgrade review for selected targets.
 
 ## ⚡ SaaS-as-Code
 **One Terraform module (bloc) = One SaaS replacement.**
@@ -25,7 +28,7 @@ Just set a few variables → production-ready stack. No YAML sprawl. No manual p
 |---------------|-------------------------------------------------------|--------------------|
 | 🚀 **AppBloc**   | [cloudbloc.io](https://cloudbloc.io)                     | Heroku Core             |
 | 📊 **ObsBloc**   | [obsbloc.cloudbloc.io](https://obsbloc.cloudbloc.io)     | Datadog Core            |
-| 🔍 **SearchBloc**| [searchbloc.cloudbloc.io](https://searchbloc.cloudbloc.io) | Elasticsearch/Algolia Core |
+| 🔍 **SearchBloc**| [searchbloc.cloudbloc.io](https://searchbloc.cloudbloc.io) | Application search with Meilisearch |
 
 ---
 ### 📸 Screenshots
@@ -88,7 +91,7 @@ This is **infra for platform teams** who want control, speed, and massive SaaS c
 
 Browse the [product catalog](blocs/) for supported targets and examples. Each
 implementation lives under `blocs/<product>/terraform/<target>`. [Foundations](foundations/)
-provision shared infrastructure. [Runtime boundaries](runtimes/) describe which settings travel with an app.
+provision shared infrastructure. [Runtime boundaries](docs/runtimes/) describe which settings travel with an app.
 
 Start with the [Appbloc local-to-cloud exercise](examples/appbloc/). It checks the
 same workload against Kubernetes and GKE with mock providers, without creating cloud resources.
@@ -162,7 +165,8 @@ User ⇄ HTTPS ⇄ Google LB ⇄ Ingress ⇄ Service ⇄ Pod(s)
 
 **Next milestones:**
 
-* SearchBloc: one-shot restore Job example; backup retention/lifecycle notes
+* Searchbloc uses Meilisearch. Verify the [private profile](blocs/searchbloc/terraform/kubernetes/production/) with a real backup and recovery drill.
+* Later, evaluate OpenSearch for workloads that require distributed search and analytics. Keep Meilisearch as the default.
 * ObsBloc: default dashboards bundle + import script; optional auth for Grafana admin
 * AppBloc: more redirect/host-rule examples; docs for Cloud Armor policies
 * Multi-cloud: extend beyond GCP to AWS

@@ -1,6 +1,8 @@
 # Bloc catalog
 
-Choose the product first. Follow a target to its Terraform implementation. See [runtime boundaries](../runtimes/) and the [migration guide](../docs/catalog-migration.md).
+Choose a product and runtime. Use the target link to call a Terraform module
+from your own project, or start with the example for a complete root.
+See [initialization and state](../examples/) before deploying. The Cloudbloc CLI is optional.
 
 | Product | Target | Example |
 |---|---|---|
@@ -18,3 +20,7 @@ Choose the product first. Follow a target to its Terraform implementation. See [
 | [sitebloc](sitebloc/) | [gcs](sitebloc/terraform/gcs/) | [examples/gcp/sitebloc](../examples/gcp/sitebloc/) |
 | [sitebloc](sitebloc/) | [cloud-run](sitebloc/terraform/cloud-run/) | [examples/gcp/sitebloc/dynamic](../examples/gcp/sitebloc/dynamic/) |
 | [streambloc](streambloc/) | [compose](streambloc/terraform/compose/) | [examples/edge/streambloc](../examples/edge/streambloc/) |
+
+For private search with backups, see the [Meilisearch production example](../examples/edge/searchbloc/production/).
+Review [runtime requirements](../docs/runtimes/) and the [migration guide](../docs/catalog-migration.md)
+when connecting an existing deployment.

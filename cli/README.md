@@ -1,5 +1,15 @@
 # Cloudbloc CLI preview
 
+You can use every [Terraform example](../examples/) directly. Choose this CLI
+for offline previews, rendering or deployment commands on supported targets.
+Only custom Terraform source edits need the parser in `requirements-customize.txt`.
+Ordinary projects can skip `customize` and `lock`.
+
+If you already have a `cloudbloc.lock`, moving the customization code changes
+the CLI fingerprint. Review `cloudbloc upgrade --plan` in a project copy and
+accept the reviewed upgrade before using the new CLI. Keep the original lock
+and installation available for rollback.
+
 ## Try the offline plan from a fresh checkout
 
 Start at the repository root on Linux with Python 3.10+. These commands
@@ -41,7 +51,7 @@ an authorized internal client. Keep the example project ID for offline use only.
 
 ## Standalone Kubernetes
 
-Use [the offline walkthrough](../runtimes/customization.md#standalone-monitoring-and-search)
+Use [the offline walkthrough](../docs/runtimes/customization.md#standalone-monitoring-and-search)
 to register Obsbloc or Searchbloc from a JSON file, preview the inputs
 and render a private Terraform root. Use your own Terraform workflow for
 deployment. Existing module callers need no migration.
@@ -253,7 +263,7 @@ Keep override files under version control and free of secrets.
 ### Edit the Cloud Run service
 
 For labels, timeout and request concurrency, see the [service customization
-walkthrough](../runtimes/customization.md#customize-one-cloud-run-service).
+walkthrough](../docs/runtimes/customization.md#customize-one-cloud-run-service).
 This optional path adds a project-owned Terraform file, a three-way diff
 and an explicit draft step when the upstream service changes. Standard
 projects can continue with the existing lock and JSON settings.

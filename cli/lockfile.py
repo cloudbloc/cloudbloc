@@ -8,16 +8,14 @@ from dataclasses import asdict
 from pathlib import Path
 
 import configuration
-import customization
 import project
 import rendering
-import service_merge
-import service_draft
+from customization import service_draft, service_merge, source
 from targets import CLOUD_RUN, KUBERNETES, Target, lookup, standalone
 
 LOCK = Path("cloudbloc.lock")
 COMPONENTS = {
-    "cli": ("cli/cloudbloc", "cli/*.py", "cli/requirements-customize.txt"),
+    "cli": ("cli/cloudbloc", "cli/*.py", "cli/customization/*.py", "cli/requirements-customize.txt"),
     "appbloc": ("blocs/appbloc/terraform/cloud-run/*.tf", "examples/gcp/appbloc/cloud-run/*.tf"),
     **{product: (f"blocs/{product}/terraform/kubernetes/*.tf",) for product in KUBERNETES},
     "agentbloc": tuple("blocs/agentbloc/" + pattern for pattern in (
@@ -73,7 +71,7 @@ def read() -> dict | None:
                 or (
                     data["schema"] == 2
                     and set(data) == {"schema", "components", "defaults", "service"}
-                    and customization.valid(data["service"], parts)
+                    and source.valid(data["service"], parts)
                 )
             )
             and isinstance(parts, dict) and "cli" in parts and len(parts) > 1
@@ -123,7 +121,7 @@ def review() -> tuple[dict, dict]:
         preview = service_merge.preview(record, staged=staged)
         detail = preview.report()
         if staged or (detail["local_changed"] and not preview.changed):
-            updated = customization.snapshot(preview.upstream, new[preview.target.product], preview.target)
+            updated = source.snapshot(preview.upstream, new[preview.target.product], preview.target)
             proposed["service"] = {**updated, "reviewed_sha256": detail["local_sha256"]}
         report["service"] = detail
         report["changed"] |= preview.changed or detail["local_changed"]
@@ -184,8 +182,8 @@ def save(data: dict) -> None:
         staged.replace(LOCK)
 
 
-def service(target: Target = CLOUD_RUN) -> customization.Service:
-    return customization.resolve((read() or {}).get("service"), target)
+def service(target: Target = CLOUD_RUN) -> source.Service:
+    return source.resolve((read() or {}).get("service"), target)
 
 
 def validate_inputs(config: dict, target: Target) -> None:
@@ -208,7 +206,7 @@ def customize(target: Target = CLOUD_RUN, *, reset: bool) -> None:
     revision = locked["components"].get(target.product)
     if revision is None:
         raise ValueError("Review the newly registered target with cloudbloc upgrade --plan first.")
-    record = customization.select(target, locked.get("service"), revision, reset=reset)
+    record = source.select(target, locked.get("service"), revision, reset=reset)
     save({**locked, "schema": 2, "service": record})
     if reset:
         print(f"Using upstream. Kept {target.override}.")
@@ -226,7 +224,7 @@ def run(args) -> None:
         target = standalone(config) or CLOUD_RUN
         if target.product in config:
             validate_inputs(config, target)
-            customization.resolve(None, target)
+            source.resolve(None, target)
         data = candidate(config)
         with LOCK.open("x") as stream:
             stream.write(json.dumps(data, sort_keys=True, indent=2) + "\n")

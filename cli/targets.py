@@ -5,9 +5,8 @@ from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
 
-import kube_contract
 import kube_inputs
-import service_contract
+from customization import kube_contract, service_contract
 
 ROOT = Path(__file__).resolve().parents[1]
 

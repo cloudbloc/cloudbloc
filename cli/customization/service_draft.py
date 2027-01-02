@@ -5,10 +5,11 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-import customization
 import project
 import rendering
-import service_merge
+
+from . import service_merge
+from .source import check_path
 
 RECEIPT = project.WORK / "service-upgrade.json"
 
@@ -55,7 +56,7 @@ def stage(lock: Path, upstream: dict, detail: dict) -> None:
     with tempfile.TemporaryDirectory(dir=project.WORK) as directory:
         candidate = Path(directory) / source.name
         candidate.write_bytes(preview.candidate)
-        customization.check_path(preview.target)
+        check_path(preview.target)
         if source.read_bytes() != preview.local or token != identity(lock, upstream):
             raise ValueError("Inputs changed while staging.")
         # Write the draft first. A failed receipt write leaves the lock stale

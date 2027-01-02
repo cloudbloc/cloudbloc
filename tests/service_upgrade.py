@@ -9,7 +9,7 @@ from terraform_mock import plans
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "cli"))
 import project
 import rendering
-import service_plan
+from customization import service_plan
 
 APP = project.Workload("demo", project.DEMO, 80)
 CLOUD = project.cloud_settings("example-project", "us-central1", True)
